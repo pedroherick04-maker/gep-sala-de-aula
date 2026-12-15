@@ -978,9 +978,6 @@
       loggedStudentClassId: null
     };
 
-    // =========================================================================
-    // INICIALIZAÇÃO SEGURA DO FIREBASE + FALLBACK
-    // =========================================================================
     async function initApp() {
       let firebaseConfig = null;
 
@@ -1122,9 +1119,6 @@
       }
     }
 
-    // =========================================================================
-    // LOGIN & CONTROLE DE ACESSO
-    // =========================================================================
     window.switchLoginTab = function(tab) {
       const btnStudent = document.getElementById('tab-btn-student');
       const btnTeacher = document.getElementById('tab-btn-teacher');
@@ -1273,9 +1267,6 @@
       }
     }
 
-    // =========================================================================
-    // HELPERS DE DADOS E CÁLCULO DE NOTAS E FREQUÊNCIA
-    // =========================================================================
     function getActiveTeacherClass() {
       return (schoolData.classes || []).find(c => c.id === session.selectedClassId) || schoolData.classes[0];
     }
@@ -1381,9 +1372,6 @@
         .replace(/'/g, "&#039;");
     }
 
-    // =========================================================================
-    // CONTROLES DE NAVEGAÇÃO DO PROFESSOR E ESTUDANTE
-    // =========================================================================
     function renderClassSelector() {
       const sel = document.getElementById('class-selector');
       sel.innerHTML = '';
@@ -1463,9 +1451,6 @@
       renderStudentPortal();
     };
 
-    // =========================================================================
-    // RENDERIZAÇÃO DO PAINEL DO PROFESSOR (DIÁRIO DE NOTAS)
-    // =========================================================================
     window.renderTeacherGradebook = function(preserveFocus = false) {
       const cls = getActiveTeacherClass();
       if (!cls) return;
@@ -1681,9 +1666,6 @@
       await persistSchoolData();
     };
 
-    // =========================================================================
-    // CONTROLE DE FREQUÊNCIA / CHAMADA DO PROFESSOR
-    // =========================================================================
     window.renderTeacherAttendance = function() {
       const cls = getActiveTeacherClass();
       if (!cls) return;
@@ -1884,9 +1866,6 @@
       );
     };
 
-    // =========================================================================
-    // MODAIS DE ATIVIDADES, ALUNOS, TURMAS, COMPARTILHAMENTO E CONFIGURAÇÕES
-    // =========================================================================
     window.openActivityModal = function(activityId = null) {
       const cls = getActiveTeacherClass();
       const term = session.selectedTerm;
@@ -2188,9 +2167,6 @@
       showToast('Senha do professor atualizada na nuvem!');
     };
 
-    // =========================================================================
-    // PORTAL INDIVIDUAL DO ESTUDANTE
-    // =========================================================================
     window.renderStudentPortal = function() {
       const data = getLoggedStudentObj();
       if (!data) return;
@@ -2379,9 +2355,6 @@
       }
     };
 
-    // =========================================================================
-    // MODAL DE CONFIRMAÇÃO GENÉRICO E TOASTS
-    // =========================================================================
     let confirmCallback = null;
 
     function openConfirmModal(title, desc, onConfirm) {
