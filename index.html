@@ -1088,6 +1088,47 @@
         firebaseConfig = MANUAL_FIREBASE_CONFIG;
       }
 
+      if (firebaseConfig && firebaseConfig.apiKey) {
+        try {
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'gep-sala-de-aula-prod';
+          schoolDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'school_state', 'main');
+
+          const initialSnap = await getDoc(schoolDocRef);
+          if (!initialSnap.exists()) {
+            await setDoc(schoolDocRef, schoolData);
+          } else {
+            schoolData = initialSnap.data();
+          }
+
+          isCloudConnected = true;
+
+          onSnapshot(schoolDocRef, (snapshot) => {
+            if (snapshot.exists()) {
+              schoolData = snapshot.data();
+              refreshCurrentView(true);
+            }
+          }, (err) => {
+            console.error('Erro no listener do Firestore:', err);
+          });
+
+        } catch (err) {
+          console.warn('Falha ao conectar ao Firebase, usando modo local:', err);
+          activateLocalFallback(err.code || err.message || 'erro de conexão');
+        }
+      } else {
+        activateLocalFallback('configuração ausente');
+      }
+
       session.sharedExamIdFromUrl = getSharedExamIdFromQuery();
       if (session.sharedExamIdFromUrl) {
         const sharedInfo = findExamById(session.sharedExamIdFromUrl);
