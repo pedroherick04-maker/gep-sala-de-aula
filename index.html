@@ -85,7 +85,7 @@
           </div>
           <h2 class="text-xl font-bold mb-3 leading-snug">Portal Acadêmico & Diário Digital</h2>
           <p class="text-blue-100 text-sm leading-relaxed">
-            Acesso sincronizado em tempo real. Professores lançam notas por atividade e estudantes acompanham seu boletim individual de qualquer dispositivo.
+            Acesso sincronizado em tempo real. Professores lançam notas, frequência e provas online, e estudantes acompanham tudo de qualquer dispositivo.
           </p>
         </div>
 
@@ -139,7 +139,7 @@
                 class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-base font-bold text-slate-800 tracking-wide focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
               >
             </div>
-            <p class="text-xs text-slate-400 mt-1.5">Digite a matrícula fornecida pelo seu professor para abrir seu boletim.</p>
+            <p class="text-xs text-slate-400 mt-1.5">Digite a matrícula fornecida pelo seu professor para abrir seu boletim e provas.</p>
           </div>
 
           <div id="student-login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
@@ -148,7 +148,7 @@
           </div>
 
           <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 shadow-md">
-            <span>Acessar Meu Boletim</span>
+            <span>Acessar Meu Portal</span>
             <i class="fa-solid fa-arrow-right"></i>
           </button>
 
@@ -244,12 +244,18 @@
           
           <!-- Seletores -->
           <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div id="teacher-class-selector-wrapper" class="hidden items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+            <div id="teacher-class-selector-wrapper" class="hidden items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
               <i class="fa-solid fa-users-rectangle text-indigo-600 text-sm"></i>
-              <label for="class-selector" class="text-xs font-semibold text-slate-500 hidden sm:inline">Turma:</label>
+              <label for="class-selector" class="text-xs font-semibold text-slate-500 hidden sm:inline">Turma / Matéria:</label>
               <select id="class-selector" onchange="handleClassChange(this.value)" class="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer"></select>
-              <button onclick="openNewClassModal()" title="Criar nova turma" class="ml-1 w-6 h-6 rounded bg-white hover:bg-indigo-600 hover:text-white text-indigo-600 border border-slate-300 flex items-center justify-center text-xs transition-colors">
+              <button onclick="openNewClassModal()" title="Criar nova turma/matéria" class="ml-1 w-6 h-6 rounded bg-white hover:bg-indigo-600 hover:text-white text-indigo-600 border border-slate-300 flex items-center justify-center text-xs transition-colors">
                 <i class="fa-solid fa-plus"></i>
+              </button>
+              <button onclick="openEditClassModal()" title="Editar nome da turma/matéria" class="w-6 h-6 rounded bg-white hover:bg-blue-700 hover:text-white text-slate-600 border border-slate-300 flex items-center justify-center text-xs transition-colors">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button onclick="confirmDeleteActiveClass()" title="Apagar esta turma/matéria" class="w-6 h-6 rounded bg-white hover:bg-red-600 hover:text-white text-red-600 border border-slate-300 flex items-center justify-center text-xs transition-colors">
+                <i class="fa-solid fa-trash"></i>
               </button>
             </div>
 
@@ -313,7 +319,7 @@
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Atividades Lançadas</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Atividades / Provas</p>
             <h3 id="stat-total-activities" class="text-2xl font-extrabold text-slate-800 mt-1">0</h3>
             <p id="stat-term-ref" class="text-xs text-slate-500 mt-1">No 1º Bimestre</p>
           </div>
@@ -325,13 +331,17 @@
 
       <!-- Navegação por Abas Principais do Professor -->
       <section class="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-2">
-        <button id="teacher-tab-btn-grades" onclick="switchTeacherMainTab('grades')" class="flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs">
+        <button id="teacher-tab-btn-grades" onclick="switchTeacherMainTab('grades')" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs">
           <i class="fa-solid fa-table-list"></i>
           <span>Diário de Notas</span>
         </button>
-        <button id="teacher-tab-btn-attendance" onclick="switchTeacherMainTab('attendance')" class="flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+        <button id="teacher-tab-btn-attendance" onclick="switchTeacherMainTab('attendance')" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
           <i class="fa-solid fa-clipboard-user"></i>
           <span>Frequência / Chamada</span>
+        </button>
+        <button id="teacher-tab-btn-exams" onclick="switchTeacherMainTab('exams')" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+          <i class="fa-solid fa-file-pen"></i>
+          <span>Provas Online</span>
         </button>
       </section>
 
@@ -483,6 +493,31 @@
           </div>
         </section>
       </div>
+
+      <!-- SUB-ABA 3 DO PROFESSOR: PROVAS ONLINE -->
+      <div id="teacher-subview-exams" class="hidden space-y-6">
+        <section class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-file-pen text-indigo-600"></i>
+              <span>Provas Online da Turma</span>
+            </h2>
+            <p class="text-xs text-slate-500">Crie provas para os alunos responderem ao entrarem no app com suas matrículas. A nota vai direto para o diário!</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="createPortuguesePresetExam()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 shadow-xs">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Publicar Prova de Português (30 Questões)</span>
+            </button>
+            <button onclick="openNewExamModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 shadow-xs">
+              <i class="fa-solid fa-plus"></i>
+              <span>Criar Nova Prova</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="teacher-exams-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+      </div>
     </main>
 
     <!-- ===================================================================
@@ -519,7 +554,7 @@
             <i class="fa-solid fa-file-pen"></i>
           </div>
           <div>
-            <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Avaliação Compartilhada Disponível</p>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Avaliação Disponível no App</p>
             <p id="student-shared-exam-title" class="text-sm font-bold text-slate-800">-</p>
           </div>
         </div>
@@ -724,6 +759,59 @@
        MODAIS DO SISTEMA
        ===================================================================== -->
 
+  <!-- Modal: Criar Prova Online Personalizada -->
+  <div id="new-exam-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-file-pen"></i>
+          <span>Criar Prova Online na Nuvem</span>
+        </h3>
+        <button onclick="closeNewExamModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveCustomExam(event)" class="p-6 space-y-4 overflow-y-auto custom-scrollbar">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Título da Prova *</label>
+            <input type="text" id="exam-modal-title" required placeholder="Ex: Prova Bimestral de Português" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nota Máxima *</label>
+            <input type="number" id="exam-modal-max" required step="0.5" min="1" max="100" value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <span class="text-xs font-bold uppercase text-slate-600">Questões de Múltipla Escolha</span>
+          <button type="button" onclick="addExamQuestionBlock()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1">
+            <i class="fa-solid fa-plus"></i> Adicionar Questão
+          </button>
+        </div>
+
+        <div id="exam-questions-builder" class="space-y-4"></div>
+
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeNewExamModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Publicar Prova no App</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Ver Resultados de uma Prova Online -->
+  <div id="exam-results-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden max-h-[85vh] flex flex-col">
+      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
+        <h3 id="exam-results-title" class="font-bold text-base">Resultados da Prova</h3>
+        <button onclick="closeExamResultsModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="exam-results-body" class="p-6 overflow-y-auto custom-scrollbar space-y-3 text-sm"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeExamResultsModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Nova / Editar Atividade -->
   <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
@@ -797,18 +885,41 @@
       <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
         <h3 class="font-bold text-base flex items-center gap-2">
           <i class="fa-solid fa-users-rectangle"></i>
-          <span>Criar Nova Turma</span>
+          <span>Criar Nova Turma / Matéria</span>
         </h3>
         <button onclick="closeNewClassModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <form onsubmit="saveNewClass(event)" class="p-6 space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome da Turma / Disciplina *</label>
-          <input type="text" id="new-class-name" required placeholder="Ex: 2º Ano B - História" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          <input type="text" id="new-class-name" required placeholder="Ex: 2º Ano B - Língua Portuguesa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
         </div>
         <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
           <button type="button" onclick="closeNewClassModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Criar Turma</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Nome da Turma / Matéria -->
+  <div id="edit-class-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-pen"></i>
+          <span>Editar Nome da Turma / Matéria</span>
+        </h3>
+        <button onclick="closeEditClassModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveEditedClassName(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Novo Nome da Turma / Disciplina *</label>
+          <input type="text" id="edit-class-name-input" required placeholder="Ex: 1º Ano A - Língua Portuguesa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeEditClassModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-sm">Salvar Alteração</button>
         </div>
       </form>
     </div>
@@ -825,7 +936,7 @@
         <button onclick="closeShareStudentModal()" class="text-indigo-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-500">Copie a mensagem pronta abaixo e envie pelo WhatsApp ou Google Sala de Aula para o estudante acessar seu boletim:</p>
+        <p class="text-xs text-slate-500">Copie a mensagem pronta abaixo e envie pelo WhatsApp ou Google Sala de Aula para o estudante acessar seu boletim e provas:</p>
         <textarea id="share-message-box" rows="5" readonly class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none"></textarea>
         <div class="flex justify-end gap-2">
           <button onclick="closeShareStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm">Fechar</button>
@@ -849,7 +960,6 @@
         <button onclick="closeSettingsModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar text-sm">
-        
         <div id="settings-cloud-status-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1"></div>
 
         <!-- Alterar Nome do Professor -->
@@ -875,16 +985,6 @@
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs">Atualizar Senha</button>
           </div>
         </form>
-
-        <!-- Guia Passo a Passo -->
-        <div class="space-y-2.5 border-t border-slate-200 pt-4 text-xs text-slate-600 leading-relaxed">
-          <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-book-open text-indigo-600"></i>
-            <span>Sincronização entre Computador, Celular e Alunos:</span>
-          </h4>
-          <p>Com o banco de dados na nuvem conectado, todas as notas, presenças, turmas e senhas são salvas automaticamente e compartilhadas em tempo real em qualquer dispositivo.</p>
-        </div>
-
       </div>
       <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
         <button onclick="closeSettingsModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs">Entendi</button>
@@ -929,6 +1029,39 @@
 
     const PASSING_GRADE = 6.0;
     const FALLBACK_STORAGE_KEY = 'gep_cloud_fallback_v2';
+
+    const PORTUGUESE_30_QUESTIONS = [
+      { id: 'pt-1', prompt: 'Assinale a alternativa em que todas as palavras estão grafadas corretamente:', options: ['Exceção, excesso, paralisar, análise', 'Exceção, exesso, paralizar, análi-se', 'Esceção, excesso, paralisar, analise', 'Exceção, excesso, paralizar, análi-ze'], correctIndex: 0 },
+      { id: 'pt-2', prompt: 'Qual palavra é acentuada por ser oxítona terminada em a(s)?', options: ['Café', 'Sofá', 'Tíquete', 'Árvore'], correctIndex: 1 },
+      { id: 'pt-3', prompt: 'Em qual frase a vírgula foi empregada corretamente?', options: ['Os alunos, chegaram cedo hoje.', 'Pedro, traga o caderno de redação.', 'Comprei lápis, borracha e, caderno.', 'A professora explicou a matéria, mas ninguém entendeu.'], correctIndex: 1 },
+      { id: 'pt-4', prompt: 'Assinale a opção em que a palavra não leva acento gráfico:', options: ['Pássaro', 'Hífen', 'Enjoo', 'Saída'], correctIndex: 2 },
+      { id: 'pt-5', prompt: 'Qual das palavras abaixo apresenta encontro consonantal?', options: ['Chave', 'Livro', 'Guitarra', 'Ninho'], correctIndex: 1 },
+      { id: 'pt-6', prompt: 'Em qual alternativa todas as palavras são proparoxítonas?', options: ['Lâmpada, médico, ônibus', 'Café, cipó, maracujá', 'Caderno, janela, escola', 'Caneta, régua, mesa'], correctIndex: 0 },
+      { id: 'pt-7', prompt: 'Assinale a frase em que o uso de "mas" está correto:', options: ['Estudei bastante, mas não fui bem na prova.', 'Estudei bastante, mas também fiz o trabalho.', 'Quero saber, mas você vai à aula hoje.', 'Não sei, mas ele chegou cedo.'], correctIndex: 0 },
+      { id: 'pt-8', prompt: 'Qual palavra apresenta dígrafo?', options: ['Plano', 'Bloco', 'Folha', 'Cristal'], correctIndex: 2 },
+      { id: 'pt-9', prompt: 'Em qual alternativa o sinal de dois-pontos (:) introduz uma enumeração?', options: ['Ela disse: "Vou estudar mais".', 'Fui à feira e comprei: banana, maçã e uva.', 'Choveu muito: a rua alagou.', 'Preciso de ajuda: não entendi o exercício.'], correctIndex: 1 },
+      { id: 'pt-10', prompt: 'Assinale a alternativa grafada corretamente de acordo com a norma culta:', options: ['Com certeza', 'Concerteza', 'Com-certeza', 'Conserteza'], correctIndex: 0 },
+      { id: 'pt-11', prompt: 'Na frase "Os estudantes entregaram as atividades", a palavra "estudantes" é um:', options: ['Adjetivo', 'Substantivo', 'Verbo', 'Advérbio'], correctIndex: 1 },
+      { id: 'pt-12', prompt: 'Identifique a alternativa em que há um adjetivo caracterizando o nome:', options: ['O menino correu rápido.', 'O dia estava ensolarado.', 'A prova foi difícil.', 'Eles chegaram ontem.'], correctIndex: 2 },
+      { id: 'pt-13', prompt: 'Em "Nós estudamos todos os dias", o verbo está conjugado no:', options: ['Pretérito perfeito', 'Futuro do presente', 'Presente do indicativo', 'Pretérito imperfeito'], correctIndex: 2 },
+      { id: 'pt-14', prompt: 'Assinale a frase que contém um advérbio de lugar:', options: ['Talvez ele viaje amanhã.', 'O livro está aqui sobre a mesa.', 'Ela falou calmamente com a turma.', 'Nós já terminamos a tarefa.'], correctIndex: 1 },
+      { id: 'pt-15', prompt: 'Na frase "Comprei este caderno para a aula de português", a palavra "este" é um:', options: ['Pronome demonstrativo', 'Pronome pessoal', 'Artigo indefinido', 'Numeral cardinal'], correctIndex: 0 },
+      { id: 'pt-16', prompt: 'Qual alternativa apresenta um artigo indefinido?', options: ['O professor entrou na sala.', 'As meninas conversaram no recreio.', 'Uma aluna fez uma ótima pergunta.', 'Os cadernos estão organizados.'], correctIndex: 2 },
+      { id: 'pt-17', prompt: 'Em "Ela saiu com sua irmã", a palavra "com" classifica-se como:', options: ['Conjunção', 'Preposição', 'Interjeição', 'Advérbio'], correctIndex: 1 },
+      { id: 'pt-18', prompt: 'Assinale a alternativa em que há uma conjunção ligando duas orações:', options: ['O céu estava azul.', 'Queria ir ao cinema, porém estava chovendo.', 'A mochila nova é grande.', 'Três alunos faltaram hoje.'], correctIndex: 1 },
+      { id: 'pt-19', prompt: 'Na frase "Comprei dois lápis e uma borracha", a palavra "dois" é um:', options: ['Numeral ordinal', 'Numeral cardinal', 'Pronome indefinido', 'Substantivo'], correctIndex: 1 },
+      { id: 'pt-20', prompt: 'Em qual frase o pronome "ele" substitui corretamente o substantivo da oração anterior?', options: ['João comprou um livro e entregou ele para a professora.', 'João comprou um livro e ele estava bem conservado.', 'Vi João ontem e falei com ele na saída.', 'Entreguei o trabalho para João e ele agradeceu.'], correctIndex: 3 },
+      { id: 'pt-21', prompt: 'Texto: "Ler todos os dias amplia o vocabulário, melhora a escrita e ajuda a compreender melhor o mundo ao redor. Não é preciso ler um livro inteiro de uma vez: quinze minutos diários já fazem diferença." — De acordo com o texto, qual é uma das vantagens da leitura diária?', options: ['Substitui a necessidade de escrever', 'Amplia o vocabulário', 'Exige a leitura de um livro inteiro por dia', 'Diminui o tempo de estudo'], correctIndex: 1 },
+      { id: 'pt-22', prompt: 'Segundo o mesmo texto sobre leitura, para começar a ter bons resultados basta:', options: ['Ler apenas nos fins de semana', 'Decorar palavras difíceis', 'Dedicar quinze minutos por dia', 'Ler apenas textos longos'], correctIndex: 2 },
+      { id: 'pt-23', prompt: 'Assinale a alternativa que apresenta concordância verbal correta:', options: ['Os alunos estuda para a prova.', 'Os alunos estudam para a prova.', 'A turma estudam para a prova.', 'Eu e você estuda para a prova.'], correctIndex: 1 },
+      { id: 'pt-24', prompt: 'Em qual frase há concordância nominal adequada?', options: ['As provas estavam difíceis.', 'As provas estavam difícil.', 'A sala estava limpos.', 'Os cadernos estavam velha.'], correctIndex: 0 },
+      { id: 'pt-25', prompt: 'Qual palavra é sinônima (tem sentido semelhante) de "início"?', options: ['Fim', 'Começo', 'Encerramento', 'Término'], correctIndex: 1 },
+      { id: 'pt-26', prompt: 'Qual palavra é antônima (tem sentido oposto) de "rápido"?', options: ['Veloz', 'Ágil', 'Lento', 'Apressado'], correctIndex: 2 },
+      { id: 'pt-27', prompt: 'Na frase "O menino estava com fome", a expressão "com fome" indica:', options: ['Lugar', 'Estado / sensação', 'Tempo', 'Modo'], correctIndex: 1 },
+      { id: 'pt-28', prompt: 'Assinale a frase escrita de forma clara e coerente:', options: ['Ontem nós iremos na escola de manhã.', 'Amanhã nós fomos à escola ontem.', 'Hoje nós fizemos a revisão da prova.', 'Eles estuda todas as tardes ontem.'], correctIndex: 2 },
+      { id: 'pt-29', prompt: 'Em "A professora pediu atenção à turma", quem pede atenção?', options: ['A turma', 'A professora', 'Os alunos', 'O diretor'], correctIndex: 1 },
+      { id: 'pt-30', prompt: 'Qual das opções abaixo representa uma frase interrogativa?', options: ['Que dia bonito de sol!', 'Feche a porta, por favor.', 'Você já terminou a atividade?', 'Nós chegamos cedo hoje.'], correctIndex: 2 }
+    ];
 
     const INITIAL_SCHOOL_DATA = {
       teacherPassword: 'prof2026',
@@ -985,7 +1118,8 @@
             '2': {},
             '3': {},
             '4': {}
-          }
+          },
+          exams: { '1': [], '2': [], '3': [], '4': [] }
         },
         {
           id: 'turma-2b',
@@ -1022,7 +1156,8 @@
             '2': {},
             '3': {},
             '4': {}
-          }
+          },
+          exams: { '1': [], '2': [], '3': [], '4': [] }
         }
       ]
     };
@@ -1377,6 +1512,7 @@
         renderClassSelector();
         renderTeacherGradebook(fromRemote);
         renderTeacherAttendance();
+        renderTeacherExams();
       } else if (session.role === 'student') {
         renderStudentPortal();
       }
@@ -1503,6 +1639,7 @@
       session.selectedClassId = classId;
       renderTeacherGradebook();
       renderTeacherAttendance();
+      renderTeacherExams();
     };
 
     window.handleTermChange = function(term) {
@@ -1510,6 +1647,7 @@
       if (session.role === 'teacher') {
         renderTeacherGradebook();
         renderTeacherAttendance();
+        renderTeacherExams();
       } else {
         renderStudentPortal();
       }
@@ -1527,21 +1665,31 @@
       session.teacherMainTab = tab;
       const btnGrades = document.getElementById('teacher-tab-btn-grades');
       const btnAttendance = document.getElementById('teacher-tab-btn-attendance');
+      const btnExams = document.getElementById('teacher-tab-btn-exams');
       const subGrades = document.getElementById('teacher-subview-grades');
       const subAttendance = document.getElementById('teacher-subview-attendance');
+      const subExams = document.getElementById('teacher-subview-exams');
+
+      btnGrades.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      btnAttendance.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      btnExams.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+
+      subGrades.classList.add('hidden');
+      subAttendance.classList.add('hidden');
+      subExams.classList.add('hidden');
 
       if (tab === 'grades') {
-        btnGrades.className = 'flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs';
-        btnAttendance.className = 'flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+        btnGrades.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs';
         subGrades.classList.remove('hidden');
-        subAttendance.classList.add('hidden');
         renderTeacherGradebook();
-      } else {
-        btnAttendance.className = 'flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-emerald-700 text-white shadow-xs';
-        btnGrades.className = 'flex-1 min-w-[180px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      } else if (tab === 'attendance') {
+        btnAttendance.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-emerald-700 text-white shadow-xs';
         subAttendance.classList.remove('hidden');
-        subGrades.classList.add('hidden');
         renderTeacherAttendance();
+      } else {
+        btnExams.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-indigo-700 text-white shadow-xs';
+        subExams.classList.remove('hidden');
+        renderTeacherExams();
       }
     };
 
@@ -1573,6 +1721,272 @@
         subExams.classList.remove('hidden');
       }
       renderStudentPortal();
+    };
+
+    /* =====================================================================
+       PROVAS ONLINE NO PAINEL DO PROFESSOR
+       ===================================================================== */
+    window.renderTeacherExams = function() {
+      const cls = getActiveTeacherClass();
+      if (!cls) return;
+      const term = session.selectedTerm;
+      ensureExamStructures(cls, term);
+
+      const container = document.getElementById('teacher-exams-list');
+      if (!container) return;
+
+      const exams = cls.exams[term] || [];
+      if (exams.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white p-10 rounded-xl border border-dashed border-slate-300 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-700">Nenhuma prova online publicada nesta turma (${term}º Bimestre)</p>
+            <p class="text-xs text-slate-500">Clique em <strong>Publicar Prova de Português (30 Questões)</strong> ou em <strong>Criar Nova Prova</strong> acima para disponibilizar aos alunos.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const totalStudents = (cls.students || []).length;
+      container.innerHTML = exams.map(ex => {
+        const subs = Object.values(ex.submissions || {});
+        return `
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  ${ex.questions.length} questões • Vale ${formatDecimal(ex.maxScore)} pts
+                </span>
+                <span class="text-xs font-bold text-emerald-700">
+                  ${subs.length} / ${totalStudents} responderam
+                </span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-800 mt-2">${escapeHtml(ex.title)}</h3>
+              <p class="text-xs text-slate-500 mt-1">Nota sincronizada automaticamente no Diário de Notas.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+              <button onclick="openExamResultsModal('${ex.id}')" class="flex-1 py-2 px-3 rounded-lg bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-square-poll-vertical"></i>
+                <span>Ver Respostas (${subs.length})</span>
+              </button>
+              <button onclick="copyExamShareLink('${ex.id}')" title="Copiar link direto da prova" class="py-2 px-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs transition-colors flex items-center gap-1">
+                <i class="fa-solid fa-link"></i>
+                <span>Link</span>
+              </button>
+              <button onclick="confirmDeleteExam('${ex.id}')" title="Excluir prova" class="py-2 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs transition-colors">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.createPortuguesePresetExam = async function() {
+      const cls = getActiveTeacherClass();
+      if (!cls) return;
+      const term = session.selectedTerm;
+      ensureExamStructures(cls, term);
+
+      const examTitle = 'Avaliação de Língua Portuguesa Básica (30 Questões)';
+      const maxScore = 10;
+      const actId = 'act-' + Date.now();
+      const examId = 'exam-' + Date.now();
+
+      cls.activities[term].push({
+        id: actId,
+        name: examTitle,
+        date: new Date().toISOString().split('T')[0],
+        maxScore
+      });
+
+      cls.exams[term].push({
+        id: examId,
+        title: examTitle,
+        maxScore,
+        linkedActivityId: actId,
+        questions: JSON.parse(JSON.stringify(PORTUGUESE_30_QUESTIONS)),
+        submissions: {}
+      });
+
+      renderTeacherExams();
+      renderTeacherGradebook();
+      await persistSchoolData();
+      showToast('Prova de Língua Portuguesa (30 questões) publicada para os alunos!');
+    };
+
+    let builderQuestionCounter = 0;
+
+    window.openNewExamModal = function() {
+      document.getElementById('exam-modal-title').value = '';
+      document.getElementById('exam-modal-max').value = '10';
+      document.getElementById('exam-questions-builder').innerHTML = '';
+      builderQuestionCounter = 0;
+      addExamQuestionBlock();
+      const modal = document.getElementById('new-exam-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeNewExamModal = function() {
+      const modal = document.getElementById('new-exam-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.addExamQuestionBlock = function() {
+      builderQuestionCounter++;
+      const idx = builderQuestionCounter;
+      const container = document.getElementById('exam-questions-builder');
+      const div = document.createElement('div');
+      div.className = 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 exam-q-block';
+      div.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-indigo-700">Questão ${idx}</span>
+          <button type="button" onclick="this.closest('.exam-q-block').remove()" class="text-xs text-red-500 hover:underline">Remover</button>
+        </div>
+        <input type="text" required placeholder="Enunciado da questão..." class="q-prompt w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" required placeholder="Alternativa A" class="q-opt-0 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+          <input type="text" required placeholder="Alternativa B" class="q-opt-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+          <input type="text" required placeholder="Alternativa C" class="q-opt-2 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+          <input type="text" required placeholder="Alternativa D" class="q-opt-3 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <label class="font-bold text-slate-600">Resposta Correta:</label>
+          <select class="q-correct px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+            <option value="0">Alternativa A</option>
+            <option value="1">Alternativa B</option>
+            <option value="2">Alternativa C</option>
+            <option value="3">Alternativa D</option>
+          </select>
+        </div>
+      `;
+      container.appendChild(div);
+    };
+
+    window.saveCustomExam = async function(e) {
+      e.preventDefault();
+      const cls = getActiveTeacherClass();
+      if (!cls) return;
+      const term = session.selectedTerm;
+      ensureExamStructures(cls, term);
+
+      const title = document.getElementById('exam-modal-title').value.trim();
+      const maxScore = parseFloat(document.getElementById('exam-modal-max').value) || 10;
+      const blocks = document.querySelectorAll('#exam-questions-builder .exam-q-block');
+
+      if (!title || blocks.length === 0) {
+        showToast('Adicione pelo menos uma questão na prova.', 'error');
+        return;
+      }
+
+      const questions = [];
+      blocks.forEach((b, index) => {
+        questions.push({
+          id: `q-${Date.now()}-${index}`,
+          prompt: b.querySelector('.q-prompt').value.trim(),
+          options: [
+            b.querySelector('.q-opt-0').value.trim(),
+            b.querySelector('.q-opt-1').value.trim(),
+            b.querySelector('.q-opt-2').value.trim(),
+            b.querySelector('.q-opt-3').value.trim()
+          ],
+          correctIndex: parseInt(b.querySelector('.q-correct').value, 10)
+        });
+      });
+
+      const actId = 'act-' + Date.now();
+      const examId = 'exam-' + Date.now();
+
+      cls.activities[term].push({
+        id: actId,
+        name: title,
+        date: new Date().toISOString().split('T')[0],
+        maxScore
+      });
+
+      cls.exams[term].push({
+        id: examId,
+        title,
+        maxScore,
+        linkedActivityId: actId,
+        questions,
+        submissions: {}
+      });
+
+      closeNewExamModal();
+      renderTeacherExams();
+      renderTeacherGradebook();
+      await persistSchoolData();
+      showToast('Prova online publicada com sucesso!');
+    };
+
+    window.openExamResultsModal = function(examId) {
+      const cls = getActiveTeacherClass();
+      const term = session.selectedTerm;
+      ensureExamStructures(cls, term);
+
+      const exam = cls.exams[term].find(ex => ex.id === examId);
+      if (!exam) return;
+
+      document.getElementById('exam-results-title').textContent = `Respostas: ${exam.title}`;
+      const body = document.getElementById('exam-results-body');
+      const subs = Object.values(exam.submissions || {});
+
+      if (subs.length === 0) {
+        body.innerHTML = `<p class="text-center text-slate-400 py-6">Nenhum aluno respondeu a esta prova ainda.</p>`;
+      } else {
+        body.innerHTML = subs.map(s => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-bold text-slate-800">${escapeHtml(s.studentName)} <span class="font-mono text-xs text-slate-500">(${escapeHtml(s.studentReg)})</span></p>
+              <p class="text-xs text-slate-500">${s.correctCount} de ${exam.questions.length} acertos • ${new Date(s.submittedAt).toLocaleString('pt-BR')}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${s.score >= PASSING_GRADE ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              Nota: ${formatDecimal(s.score)}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('exam-results-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeExamResultsModal = function() {
+      const modal = document.getElementById('exam-results-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.copyExamShareLink = function(examId) {
+      const baseUrl = window.location.href.split('?')[0];
+      const link = `${baseUrl}?prova=${encodeURIComponent(examId)}`;
+      navigator.clipboard?.writeText(link).then(() => {
+        showToast('Link direto da prova copiado!');
+      }).catch(() => {
+        showToast(`Link: ${link}`, 'info');
+      });
+    };
+
+    window.confirmDeleteExam = function(examId) {
+      const cls = getActiveTeacherClass();
+      const term = session.selectedTerm;
+      const exam = cls.exams?.[term]?.find(ex => ex.id === examId);
+      if (!exam) return;
+
+      openConfirmModal(
+        'Excluir Prova Online',
+        `Deseja excluir "${exam.title}"?`,
+        async () => {
+          cls.exams[term] = cls.exams[term].filter(ex => ex.id !== examId);
+          renderTeacherExams();
+          await persistSchoolData();
+          showToast('Prova online removida.');
+        }
+      );
     };
 
     window.renderTeacherGradebook = function(preserveFocus = false) {
@@ -2194,7 +2608,8 @@
         students: [],
         activities: { '1': [], '2': [], '3': [], '4': [] },
         grades: { '1': {}, '2': {}, '3': {}, '4': {} },
-        attendance: { '1': {}, '2': {}, '3': {}, '4': {} }
+        attendance: { '1': {}, '2': {}, '3': {}, '4': {} },
+        exams: { '1': [], '2': [], '3': [], '4': [] }
       });
 
       session.selectedClassId = newId;
@@ -2202,8 +2617,67 @@
       renderClassSelector();
       renderTeacherGradebook();
       renderTeacherAttendance();
+      renderTeacherExams();
       await persistSchoolData();
       showToast(`Turma "${name}" criada!`);
+    };
+
+    window.openEditClassModal = function() {
+      const cls = getActiveTeacherClass();
+      if (!cls) return;
+      document.getElementById('edit-class-name-input').value = cls.name || '';
+      const modal = document.getElementById('edit-class-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('edit-class-name-input').focus();
+    };
+
+    window.closeEditClassModal = function() {
+      const modal = document.getElementById('edit-class-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.saveEditedClassName = async function(e) {
+      e.preventDefault();
+      const cls = getActiveTeacherClass();
+      if (!cls) return;
+      const newName = document.getElementById('edit-class-name-input').value.trim();
+      if (!newName) return;
+
+      cls.name = newName;
+      closeEditClassModal();
+      renderClassSelector();
+      renderTeacherGradebook();
+      renderTeacherAttendance();
+      renderTeacherExams();
+      await persistSchoolData();
+      showToast(`Nome atualizado para "${newName}"!`);
+    };
+
+    window.confirmDeleteActiveClass = function() {
+      const cls = getActiveTeacherClass();
+      if (!cls) return;
+
+      if ((schoolData.classes || []).length <= 1) {
+        showToast('Você precisa manter pelo menos uma turma/matéria cadastrada.', 'error');
+        return;
+      }
+
+      openConfirmModal(
+        'Apagar Turma / Matéria',
+        `Tem certeza que deseja apagar "${cls.name}" com todos os alunos, notas e chamadas desta turma?`,
+        async () => {
+          schoolData.classes = schoolData.classes.filter(c => c.id !== cls.id);
+          session.selectedClassId = schoolData.classes[0].id;
+          renderClassSelector();
+          renderTeacherGradebook();
+          renderTeacherAttendance();
+          renderTeacherExams();
+          await persistSchoolData();
+          showToast(`"${cls.name}" foi apagada.`);
+        }
+      );
     };
 
     window.openShareStudentModal = function(studentId) {
@@ -2212,7 +2686,7 @@
       if (!stu) return;
 
       const pageUrl = window.location.href.split('?')[0];
-      const msg = `Olá, ${stu.name}! 🎓\nSuas notas e frequência de *${cls.name}* já estão disponíveis no portal *GEP - Sala de Aula*.\n\n🔗 Acesse: ${pageUrl}\n🆔 Sua Matrícula: *${stu.reg}*`;
+      const msg = `Olá, ${stu.name}! 🎓\nSuas notas, frequência e provas online de *${cls.name}* já estão disponíveis no app *GEP - Sala de Aula*.\n\n🔗 Acesse: ${pageUrl}\n🆔 Sua Matrícula: *${stu.reg}*`;
 
       document.getElementById('share-message-box').value = msg;
       const modal = document.getElementById('share-student-modal');
@@ -2243,7 +2717,7 @@
       if (isCloudConnected) {
         box.innerHTML = `
           <p class="font-bold text-emerald-700 flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> Banco de Dados na Nuvem Ativo!</p>
-          <p class="text-xs text-slate-600">Todas as notas, presenças e configurações são sincronizadas automaticamente entre seu computador, seu celular e o celular dos alunos.</p>
+          <p class="text-xs text-slate-600">Todas as notas, presenças, provas online e configurações são sincronizadas automaticamente entre seu computador, seu celular e o celular dos alunos.</p>
         `;
       } else {
         box.innerHTML = `
