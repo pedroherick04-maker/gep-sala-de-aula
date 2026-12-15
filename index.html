@@ -148,8 +148,31 @@
 
           <!-- Dica discreta de matrículas de demonstração -->
           <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
-            <span>Matrícula exemplo: <button type="button" onclick="fillDemoReg('2026001')" class="font-mono font-bold text-indigo-600 hover:underline">2026001</button></span>
-            <span>Acesso restrito ao boletim individual</span>
+            <span>Portal exclusivo para estudantes matriculados</span>
+            <span>Acesso individual protegido</span>
+          </div>
+        </form>
+
+        <!-- Formulário: Sou Professor -->
+        <form id="login-form-teacher" onsubmit="handleTeacherLogin(event)" class="hidden space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-teacher-pass" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Senha Exclusiva do Professor
+              </label>
+              <span class="text-[11px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-shield-halved text-blue-700"></i> Acesso restrito</span>
+            </div>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input 
+                type="password" 
+                id="input-teacher-pass" 
+                required 
+                placeholder="Digite sua senha pessoal de professor" 
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-base font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
+              >
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5">Área restrita ao docente responsável. Após entrar, você pode redefinir sua senha em <strong>Configurar Nuvem / Ajuda</strong>.</p>
           </div>
         </form>
 
@@ -803,6 +826,18 @@
         <div id="settings-cloud-status-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
           <!-- Preenchido via JS -->
         </div>
+
+        <!-- Alterar Nome do Professor -->
+        <form onsubmit="updateTeacherName(event)" class="space-y-3 border-t border-slate-200 pt-4">
+          <h4 class="font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-user-tie text-indigo-600"></i>
+            <span>Nome de Exibição do Professor</span>
+          </h4>
+          <div class="flex gap-2">
+            <input type="text" id="new-teacher-name" required minlength="2" placeholder="Ex: Prof. Pedro Herick" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Salvar Nome</button>
+          </div>
+        </form>
 
         <!-- Alterar Senha do Professor -->
         <form onsubmit="updateTeacherPassword(event)" class="space-y-3 border-t border-slate-200 pt-4">
@@ -2430,6 +2465,7 @@
           <p class="text-xs text-slate-600">Para sincronizar entre seu computador e o celular dos alunos após publicar, siga os passos abaixo.</p>
         `;
       }
+      document.getElementById('new-teacher-name').value = schoolData.teacherName || '';
       document.getElementById('new-teacher-password').value = '';
       const modal = document.getElementById('settings-modal');
       modal.classList.remove('hidden');
@@ -2439,6 +2475,16 @@
     window.closeSettingsModal = function() {
       document.getElementById('settings-modal').classList.add('hidden');
       document.getElementById('settings-modal').classList.remove('flex');
+    };
+
+    window.updateTeacherName = async function(e) {
+      e.preventDefault();
+      const newName = document.getElementById('new-teacher-name').value.trim();
+      if (!newName) return;
+      schoolData.teacherName = newName;
+      await saveSchoolData();
+      enterLoggedState();
+      showToast('Nome do professor atualizado na nuvem!', 'success');
     };
 
     window.updateTeacherPassword = async function(e) {
