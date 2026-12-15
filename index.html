@@ -174,28 +174,6 @@
             </div>
             <p class="text-[11px] text-slate-400 mt-1.5">Área restrita ao docente responsável. Após entrar, você pode redefinir sua senha em <strong>Configurar Nuvem / Ajuda</strong>.</p>
           </div>
-        </form>
-
-        <!-- Formulário: Sou Professor -->
-        <form id="login-form-teacher" onsubmit="handleTeacherLogin(event)" class="hidden space-y-4">
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="input-teacher-pass" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Senha do Professor
-              </label>
-              <span class="text-[11px] text-slate-400">Senha padrão inicial: <strong class="text-slate-600 font-mono">prof2026</strong></span>
-            </div>
-            <div class="relative">
-              <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-              <input 
-                type="password" 
-                id="input-teacher-pass" 
-                required 
-                placeholder="Digite a senha de acesso docente" 
-                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-base font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
-              >
-            </div>
-          </div>
 
           <div id="teacher-login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
             <i class="fa-solid fa-circle-exclamation"></i>
