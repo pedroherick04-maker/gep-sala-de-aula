@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#172554">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GEP Sala">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2232/2232688.png">
   <title>GEP - Sala de Aula | Gestão Escolar na Nuvem</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -506,6 +512,23 @@
         </div>
       </section>
 
+      <!-- Card de Convite para Prova Compartilhada (quando aberto via link de prova) -->
+      <div id="student-shared-exam-banner" class="hidden p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-base shrink-0">
+            <i class="fa-solid fa-file-pen"></i>
+          </div>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Avaliação Compartilhada Disponível</p>
+            <p id="student-shared-exam-title" class="text-sm font-bold text-slate-800">-</p>
+          </div>
+        </div>
+        <button onclick="switchStudentMainTab('exams')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-play"></i>
+          <span>Responder Agora</span>
+        </button>
+      </div>
+
       <!-- Resumo de Desempenho + Card de Frequência do Estudante -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
@@ -581,14 +604,18 @@
       </div>
 
       <!-- Abas do Portal do Estudante -->
-      <section class="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm flex gap-2">
-        <button id="student-tab-btn-grades" onclick="switchStudentMainTab('grades')" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs">
+      <section class="bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-2">
+        <button id="student-tab-btn-grades" onclick="switchStudentMainTab('grades')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs">
           <i class="fa-solid fa-award"></i>
           <span>Boletim de Notas</span>
         </button>
-        <button id="student-tab-btn-attendance" onclick="switchStudentMainTab('attendance')" class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+        <button id="student-tab-btn-attendance" onclick="switchStudentMainTab('attendance')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
           <i class="fa-solid fa-calendar-check"></i>
           <span>Histórico de Frequência</span>
+        </button>
+        <button id="student-tab-btn-exams" onclick="switchStudentMainTab('exams')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+          <i class="fa-solid fa-file-pen"></i>
+          <span>Provas Online</span>
         </button>
       </section>
 
@@ -643,6 +670,46 @@
             </thead>
             <tbody id="student-attendance-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
           </table>
+        </div>
+      </section>
+
+      <!-- TAB 3 ESTUDANTE: Provas Online -->
+      <section id="student-subview-exams" class="hidden space-y-6">
+        <div id="student-exam-runner-card" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+          <div class="p-5 bg-indigo-950 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Avaliação em Andamento</span>
+              <h3 id="runner-exam-title" class="text-lg font-extrabold mt-0.5">-</h3>
+              <p id="runner-exam-meta" class="text-xs text-indigo-200 mt-0.5">-</p>
+            </div>
+            <button onclick="cancelTakingExam()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors">
+              Voltar para Lista
+            </button>
+          </div>
+
+          <form id="student-exam-form" onsubmit="submitStudentExam(event)" class="p-6 space-y-6">
+            <div id="runner-questions-list" class="space-y-5"></div>
+            <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <p class="text-xs text-slate-500">Confira todas as respostas antes de enviar. Sua nota será salva automaticamente.</p>
+              <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors flex items-center gap-2 shadow-md">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Enviar Prova</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="student-exams-list-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Provas e Avaliações Online</h3>
+              <p class="text-xs text-slate-500">Responda às avaliações enviadas pelo seu professor e acompanhe seu resultado.</p>
+            </div>
+            <span class="text-xs text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full font-semibold border border-indigo-200">
+              <i class="fa-solid fa-cloud mr-1"></i> Correção automática
+            </span>
+          </div>
+          <div id="student-exams-list" class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </section>
     </main>
@@ -975,8 +1042,38 @@
       studentMainTab: 'grades',
       selectedAttendanceDate: new Date().toISOString().split('T')[0],
       loggedStudentId: null,
-      loggedStudentClassId: null
+      loggedStudentClassId: null,
+      activeExamId: null,
+      sharedExamIdFromUrl: null
     };
+
+    function getSharedExamIdFromQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        return params.get('prova') || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function ensureExamStructures(cls, term) {
+      ensureClassTermStructures(cls, term);
+      if (!cls.exams) cls.exams = {};
+      if (!cls.exams[term]) cls.exams[term] = [];
+    }
+
+    function findExamById(examId) {
+      for (const cls of (schoolData.classes || [])) {
+        for (const term of ['1', '2', '3', '4']) {
+          const list = cls.exams?.[term] || [];
+          const found = list.find(ex => ex.id === examId);
+          if (found) {
+            return { cls, term, exam: found };
+          }
+        }
+      }
+      return null;
+    }
 
     async function initApp() {
       let firebaseConfig = null;
@@ -991,53 +1088,21 @@
         firebaseConfig = MANUAL_FIREBASE_CONFIG;
       }
 
-      if (firebaseConfig) {
-        try {
-          const app = initializeApp(firebaseConfig);
-          auth = getAuth(app);
-          db = getFirestore(app);
-
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
+      session.sharedExamIdFromUrl = getSharedExamIdFromQuery();
+      if (session.sharedExamIdFromUrl) {
+        const sharedInfo = findExamById(session.sharedExamIdFromUrl);
+        if (sharedInfo) {
+          const banner = document.getElementById('student-shared-exam-banner');
+          const titleEl = document.getElementById('student-shared-exam-title');
+          if (banner && titleEl) {
+            titleEl.textContent = `${sharedInfo.exam.title} (${sharedInfo.cls.name} • ${sharedInfo.term}º Bimestre)`;
+            banner.classList.remove('hidden');
           }
-
-          const appId = typeof __app_id !== 'undefined' ? __app_id : 'gep-sala-de-aula';
-          schoolDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'gep_escola', 'dados_principais');
-
-          const snap = await getDoc(schoolDocRef);
-          if (!snap.exists()) {
-            await setDoc(schoolDocRef, schoolData);
-          } else {
-            schoolData = snap.data();
-          }
-
-          isCloudConnected = true;
-
-          onSnapshot(
-            schoolDocRef,
-            (docSnap) => {
-              if (docSnap.exists()) {
-                schoolData = docSnap.data();
-                updateSyncIndicator('saved');
-                if (session.role) {
-                  refreshCurrentView(true);
-                }
-              }
-            },
-            (err) => {
-              console.error('Erro no listener em tempo real:', err);
-              updateSyncIndicator('error');
-            }
-          );
-
-        } catch (error) {
-          console.error('Falha ao conectar no Firebase:', error);
-          activateLocalFallback(error.code || error.message);
         }
-      } else {
-        activateLocalFallback('sem-config');
+      }
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
       }
 
       updateCloudBadgesUI();
@@ -1174,6 +1239,15 @@
       session.loggedStudentId = foundStudent.id;
       session.loggedStudentClassId = foundClass.id;
       session.selectedTerm = '1';
+
+      if (session.sharedExamIdFromUrl) {
+        const sharedInfo = findExamById(session.sharedExamIdFromUrl);
+        if (sharedInfo) {
+          session.selectedTerm = sharedInfo.term;
+          session.activeExamId = sharedInfo.exam.id;
+          session.studentMainTab = 'exams';
+        }
+      }
 
       enterPortal();
       showToast(`Bem-vindo(a), ${foundStudent.name}!`);
@@ -1434,19 +1508,28 @@
       session.studentMainTab = tab;
       const btnGrades = document.getElementById('student-tab-btn-grades');
       const btnAttendance = document.getElementById('student-tab-btn-attendance');
+      const btnExams = document.getElementById('student-tab-btn-exams');
       const subGrades = document.getElementById('student-subview-grades');
       const subAttendance = document.getElementById('student-subview-attendance');
+      const subExams = document.getElementById('student-subview-exams');
+
+      btnGrades.className = 'flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      btnAttendance.className = 'flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      btnExams.className = 'flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+
+      subGrades.classList.add('hidden');
+      subAttendance.classList.add('hidden');
+      subExams.classList.add('hidden');
 
       if (tab === 'grades') {
-        btnGrades.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs';
-        btnAttendance.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+        btnGrades.className = 'flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs';
         subGrades.classList.remove('hidden');
-        subAttendance.classList.add('hidden');
-      } else {
-        btnAttendance.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-emerald-700 text-white shadow-xs';
-        btnGrades.className = 'flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      } else if (tab === 'attendance') {
+        btnAttendance.className = 'flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-emerald-700 text-white shadow-xs';
         subAttendance.classList.remove('hidden');
-        subGrades.classList.add('hidden');
+      } else {
+        btnExams.className = 'flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-indigo-700 text-white shadow-xs';
+        subExams.classList.remove('hidden');
       }
       renderStudentPortal();
     };
@@ -2353,6 +2436,157 @@
           `;
         }).join('');
       }
+
+      renderStudentExams(cls, term, student);
+    };
+
+    function renderStudentExams(cls, term, student) {
+      ensureExamStructures(cls, term);
+      const exams = cls.exams[term] || [];
+      const listContainer = document.getElementById('student-exams-list');
+      const runnerCard = document.getElementById('student-exam-runner-card');
+      const listCard = document.getElementById('student-exams-list-card');
+
+      if (!listContainer || !runnerCard || !listCard) return;
+
+      if (session.activeExamId) {
+        const activeExam = exams.find(ex => ex.id === session.activeExamId);
+        if (activeExam) {
+          const alreadySubmitted = activeExam.submissions?.[student.id];
+          if (!alreadySubmitted) {
+            listCard.classList.add('hidden');
+            runnerCard.classList.remove('hidden');
+            document.getElementById('runner-exam-title').textContent = activeExam.title;
+            document.getElementById('runner-exam-meta').textContent = `${activeExam.questions.length} questões • Vale ${formatDecimal(activeExam.maxScore)} pontos`;
+
+            document.getElementById('runner-questions-list').innerHTML = activeExam.questions.map((q, idx) => `
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <p class="text-sm font-bold text-slate-800">${idx + 1}. ${escapeHtml(q.prompt)}</p>
+                <div class="space-y-2">
+                  ${q.options.map((opt, oIdx) => `
+                    <label class="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer text-xs sm:text-sm text-slate-700">
+                      <input type="radio" name="question-${q.id}" value="${oIdx}" required class="text-indigo-600 focus:ring-indigo-600">
+                      <span class="font-bold text-indigo-700">${String.fromCharCode(65 + oIdx)})</span>
+                      <span>${escapeHtml(opt)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('');
+            return;
+          } else {
+            session.activeExamId = null;
+          }
+        }
+      }
+
+      runnerCard.classList.add('hidden');
+      listCard.classList.remove('hidden');
+
+      if (exams.length === 0) {
+        listContainer.innerHTML = `
+          <div class="col-span-full py-10 text-center text-sm text-slate-400">
+            Nenhuma prova online disponível neste bimestre no momento.
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = exams.map(ex => {
+        const sub = ex.submissions?.[student.id];
+        if (sub) {
+          return `
+            <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Concluída</span>
+                  <span class="text-xs font-extrabold text-emerald-800">Nota: ${formatDecimal(sub.score)} / ${formatDecimal(ex.maxScore)}</span>
+                </div>
+                <h4 class="text-sm font-extrabold text-slate-800 mt-2">${escapeHtml(ex.title)}</h4>
+                <p class="text-xs text-slate-500 mt-1">${sub.correctCount} de ${ex.questions.length} acertos</p>
+              </div>
+              <span class="text-[11px] text-slate-400">Enviada em ${new Date(sub.submittedAt).toLocaleString('pt-BR')}</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-4">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Disponível</span>
+              <h4 class="text-sm font-extrabold text-slate-800 mt-2">${escapeHtml(ex.title)}</h4>
+              <p class="text-xs text-slate-500 mt-1">${ex.questions.length} questões • Vale ${formatDecimal(ex.maxScore)} pts</p>
+            </div>
+            <button onclick="startStudentExam('${ex.id}')" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span>Iniciar Prova</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.startStudentExam = function(examId) {
+      session.activeExamId = examId;
+      renderStudentPortal();
+    };
+
+    window.cancelTakingExam = function() {
+      session.activeExamId = null;
+      renderStudentPortal();
+    };
+
+    window.submitStudentExam = async function(e) {
+      e.preventDefault();
+      const data = getLoggedStudentObj();
+      if (!data || !session.activeExamId) return;
+
+      const { cls, student } = data;
+      const term = session.selectedTerm;
+      ensureExamStructures(cls, term);
+
+      const exam = cls.exams[term].find(ex => ex.id === session.activeExamId);
+      if (!exam) return;
+
+      let correctCount = 0;
+      const answers = {};
+
+      for (const q of exam.questions) {
+        const selected = document.querySelector(`input[name="question-${q.id}"]:checked`);
+        if (!selected) {
+          showToast('Responda todas as questões antes de enviar.', 'error');
+          return;
+        }
+        const chosenIdx = parseInt(selected.value, 10);
+        answers[q.id] = chosenIdx;
+        if (chosenIdx === q.correctIndex) {
+          correctCount++;
+        }
+      }
+
+      const maxScore = parseFloat(exam.maxScore) || 10;
+      const rawScore = exam.questions.length > 0 ? (correctCount / exam.questions.length) * maxScore : 0;
+      const finalScore = Number(rawScore.toFixed(1));
+
+      if (!exam.submissions) exam.submissions = {};
+      exam.submissions[student.id] = {
+        studentName: student.name,
+        studentReg: student.reg,
+        answers,
+        correctCount,
+        score: finalScore,
+        submittedAt: new Date().toISOString()
+      };
+
+      if (exam.linkedActivityId) {
+        if (!cls.grades[term][student.id]) cls.grades[term][student.id] = {};
+        cls.grades[term][student.id][exam.linkedActivityId] = finalScore;
+      }
+
+      session.activeExamId = null;
+      renderStudentPortal();
+      await persistSchoolData();
+      showToast(`Prova enviada! Sua nota: ${formatDecimal(finalScore)} / ${formatDecimal(maxScore)}`);
     };
 
     let confirmCallback = null;
