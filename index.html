@@ -1048,16 +1048,16 @@
       <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar text-sm">
         <div id="settings-cloud-status-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1"></div>
 
-        <!-- Botão de Restauração de Dados Anteriores -->
+        <!-- Botão de Restauração Manual de Dados Anteriores -->
         <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
           <h4 class="font-bold text-indigo-950 flex items-center gap-2 text-xs uppercase tracking-wider">
             <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
-            <span>Recuperar Turmas e Matrículas Anteriores</span>
+            <span>Importar Backup de Caminhos Antigos (Opcional)</span>
           </h4>
-          <p class="text-xs text-slate-600">Caso suas turmas anteriores não tenham carregado automaticamente, clique abaixo para varrer todos os registros salvos no banco de dados e restaurar.</p>
+          <p class="text-xs text-slate-600">Use apenas se desejar importar manualmente algum registro salvo em coleções antigas do banco de dados.</p>
           <button type="button" onclick="forceRecoverLegacyCloudData()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-2 shadow-xs">
             <i class="fa-solid fa-magnifying-glass-arrow-right"></i>
-            <span>Buscar e Restaurar Dados Antigos</span>
+            <span>Importar Dados de Backup Antigo</span>
           </button>
         </div>
 
@@ -1229,17 +1229,18 @@
     };
 
     const PASSING_GRADE = 6.0;
-    const FALLBACK_STORAGE_KEY = 'gep_cloud_fallback_v2';
-    const LEGACY_STORAGE_KEYS = ['gep_cloud_fallback_v1', 'gep_school_data', 'gep_data'];
+    const STORAGE_KEY = 'gep_cloud_state_v3';
 
     let db = null;
     let auth = null;
     let schoolDocRef = null;
     let isCloudConnected = false;
     let lastCloudError = '';
+    let isSavingNow = false;
 
-    // Estado inicial padrão caso o banco esteja vazio
+    // Estado inicial padrão caso o banco esteja realmente vazio na primeira vez
     let schoolData = {
+      updatedAt: 0,
       teacherName: 'Prof. Pedro Herick',
       teacherPassword: '',
       activeClassId: 'turma-1a',
@@ -1248,42 +1249,11 @@
           id: 'turma-1a',
           name: '1º Ano A - Língua Portuguesa',
           calcMode: 'proportional',
-          students: [
-            { id: 'stu-1', name: 'Ana Beatriz Silva', reg: '2026001' },
-            { id: 'stu-2', name: 'Carlos Eduardo Santos', reg: '2026002' },
-            { id: 'stu-3', name: 'Mariana Oliveira Costa', reg: '2026003' }
-          ],
-          activities: {
-            '1': [
-              { id: 'act-1', name: 'Avaliação Diagnóstica', date: '2026-03-10', max: 10 },
-              { id: 'act-2', name: 'Trabalho em Grupo', date: '2026-04-02', max: 10 }
-            ],
-            '2': [],
-            '3': [],
-            '4': []
-          },
-          grades: {
-            '1': {
-              'stu-1': { 'act-1': 8.5, 'act-2': 9.0 },
-              'stu-2': { 'act-1': 7.0, 'act-2': 7.5 },
-              'stu-3': { 'act-1': 5.5, 'act-2': 6.5 }
-            },
-            '2': {},
-            '3': {},
-            '4': {}
-          },
-          attendance: {
-            '1': [],
-            '2': [],
-            '3': [],
-            '4': []
-          },
-          exams: {
-            '1': [],
-            '2': [],
-            '3': [],
-            '4': []
-          }
+          students: [],
+          activities: { '1': [], '2': [], '3': [], '4': [] },
+          grades: { '1': {}, '2': {}, '3': {}, '4': {} },
+          attendance: { '1': [], '2': [], '3': [], '4': [] },
+          exams: { '1': [], '2': [], '3': [], '4': [] }
         }
       ]
     };
@@ -1332,6 +1302,7 @@
       if (!data || !Array.isArray(data.classes) || data.classes.length === 0) {
         return schoolData;
       }
+      data.updatedAt = Number(data.updatedAt) || Date.now();
       data.teacherName = data.teacherName || 'Prof. Pedro Herick';
       data.teacherPassword = data.teacherPassword || '';
       data.activeClassId = data.activeClassId || data.classes[0].id;
@@ -1353,14 +1324,16 @@
     }
 
     async function persistSchoolData() {
+      schoolData.updatedAt = Date.now();
       try {
-        localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(schoolData));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(schoolData));
       } catch (e) {}
 
       const pillText = document.getElementById('sync-status-text');
       const pill = document.getElementById('sync-status-pill');
 
       if (isCloudConnected && schoolDocRef) {
+        isSavingNow = true;
         try {
           if (pillText) pillText.textContent = 'Salvando...';
           await setDoc(schoolDocRef, schoolData);
@@ -1370,6 +1343,8 @@
           console.error('Erro ao salvar na nuvem:', err);
           if (pillText) pillText.textContent = 'Salvo localmente';
           if (pill) pill.className = 'inline-flex items-center gap-1.5 text-xs text-amber-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800';
+        } finally {
+          setTimeout(() => { isSavingNow = false; }, 600);
         }
       } else {
         if (pillText) pillText.textContent = 'Modo local';
@@ -1377,116 +1352,68 @@
       }
     }
 
-    function activateLocalFallback(reason = '') {
-      isCloudConnected = false;
-      lastCloudError = reason;
+    function loadLocalState() {
       try {
-        const allKeys = [FALLBACK_STORAGE_KEY, ...LEGACY_STORAGE_KEYS];
-        for (const k of allKeys) {
-          const saved = localStorage.getItem(k);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed?.classes?.length > 0) {
-              schoolData = normalizeSchoolData(parsed);
-              break;
-            }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed?.classes?.length > 0) {
+            return normalizeSchoolData(parsed);
           }
         }
-        localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(schoolData));
-      } catch (e) {
-        console.warn('Usando estado em memória.');
+      } catch (e) {}
+      return null;
+    }
+
+    // Busca manual (somente quando o professor clicar no botão em Configurações)
+    window.forceRecoverLegacyCloudData = async () => {
+      if (!db) {
+        showToast('Sem conexão com a nuvem no momento.', 'error');
+        return;
       }
-    }
-
-    function scoreCandidateData(data) {
-      if (!data || !Array.isArray(data.classes) || data.classes.length === 0) return -1;
-      const totalStudents = data.classes.reduce((acc, c) => acc + (Array.isArray(c.students) ? c.students.length : 0), 0);
-      const isDefaultSample = data.classes.length === 1 &&
-        totalStudents === 3 &&
-        data.classes[0]?.students?.[0]?.name === 'Ana Beatriz Silva';
-      if (isDefaultSample) return 0;
-      return (data.classes.length * 100) + totalStudents + (data.teacherPassword ? 50 : 0);
-    }
-
-    async function scanBestCloudDataset() {
-      if (!db) return null;
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'gep-sala-de-aula-prod';
-      const candidateRefs = [
-        doc(db, 'artifacts', appId, 'public', 'data', 'school_state', 'main'),
+      showToast('Buscando backups antigos na nuvem...', 'info');
+      const legacyRefs = [
         doc(db, 'artifacts', 'default-app-id', 'public', 'data', 'school_state', 'main'),
         doc(db, 'artifacts', 'gep-sala-de-aula', 'public', 'data', 'school_state', 'main'),
         doc(db, 'artifacts', 'gep-sala-de-aula-5572b', 'public', 'data', 'school_state', 'main'),
         doc(db, 'school_state', 'main'),
-        doc(db, 'gep', 'school_state'),
-        doc(db, 'gep', 'main'),
-        doc(db, 'data', 'school_state')
+        doc(db, 'gep', 'school_state')
       ];
 
-      let bestData = null;
-      let bestScore = -1;
-
-      for (const ref of candidateRefs) {
+      let bestLegacy = null;
+      let maxStudents = -1;
+      for (const ref of legacyRefs) {
         try {
           const snap = await getDoc(ref);
           if (snap.exists()) {
             const d = snap.data();
-            const sc = scoreCandidateData(d);
-            if (sc > bestScore) {
-              bestScore = sc;
-              bestData = d;
+            const count = (d.classes || []).reduce((acc, c) => acc + (c.students?.length || 0), 0);
+            if (count > maxStudents) {
+              maxStudents = count;
+              bestLegacy = d;
             }
           }
         } catch (e) {}
       }
 
-      for (const colName of ['school_state', 'gep', 'turmas', 'classes']) {
-        try {
-          const colSnap = await getDocs(collection(db, colName));
-          colSnap.forEach(docSnap => {
-            const d = docSnap.data();
-            const sc = scoreCandidateData(d);
-            if (sc > bestScore) {
-              bestScore = sc;
-              bestData = d;
-            }
-          });
-        } catch (e) {}
-      }
-
-      for (const k of [FALLBACK_STORAGE_KEY, ...LEGACY_STORAGE_KEYS]) {
-        try {
-          const raw = localStorage.getItem(k);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            const sc = scoreCandidateData(parsed);
-            if (sc > bestScore) {
-              bestScore = sc;
-              bestData = parsed;
-            }
-          }
-        } catch (e) {}
-      }
-
-      return bestData ? normalizeSchoolData(bestData) : null;
-    }
-
-    window.forceRecoverLegacyCloudData = async () => {
-      showToast('Varrendo banco de dados na nuvem...', 'info');
-      const recovered = await scanBestCloudDataset();
-      if (recovered) {
-        schoolData = recovered;
+      if (bestLegacy && Array.isArray(bestLegacy.classes) && bestLegacy.classes.length > 0) {
+        schoolData = normalizeSchoolData(bestLegacy);
         session.classId = schoolData.activeClassId || schoolData.classes[0].id;
         await persistSchoolData();
         renderCurrentView();
         closeSettingsModal();
-        const totalStu = schoolData.classes.reduce((acc, c) => acc + (c.students?.length || 0), 0);
-        showToast(`Dados restaurados! ${schoolData.classes.length} turma(s) e ${totalStu} aluno(s) carregados.`);
+        showToast(`Backup importado! ${schoolData.classes.length} turma(s) carregadas.`);
       } else {
-        showToast('Nenhum outro registro anterior foi encontrado na nuvem.', 'warning');
+        showToast('Nenhum backup antigo encontrado.', 'warning');
       }
     };
 
     async function initApp() {
+      const localData = loadLocalState();
+      if (localData) {
+        schoolData = localData;
+      }
+
       try {
         const firebaseConfig = typeof __firebase_config !== 'undefined'
           ? JSON.parse(__firebase_config)
@@ -1505,25 +1432,35 @@
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'gep-sala-de-aula-prod';
         schoolDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'school_state', 'main');
 
-        const recoveredData = await scanBestCloudDataset();
-
-        if (recoveredData) {
-          schoolData = recoveredData;
-          await setDoc(schoolDocRef, schoolData);
+        // Lê diretamente o documento principal oficial (sem varrer caminhos antigos)
+        const mainSnap = await getDoc(schoolDocRef);
+        if (mainSnap.exists()) {
+          const cloudData = normalizeSchoolData(mainSnap.data());
+          // Se o local for mais recente que a nuvem (ex: editou offline), sobe o local; senão usa o da nuvem
+          if (localData && (localData.updatedAt || 0) > (cloudData.updatedAt || 0)) {
+            schoolData = localData;
+            await setDoc(schoolDocRef, schoolData);
+          } else {
+            schoolData = cloudData;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(schoolData)); } catch (e) {}
+          }
         } else {
-          activateLocalFallback();
+          // Primeira vez nesse documento: grava o estado atual (local ou inicial)
+          schoolData.updatedAt = Date.now();
           await setDoc(schoolDocRef, schoolData);
         }
 
         isCloudConnected = true;
 
+        // Sincronização em tempo real respeitando sempre a alteração mais recente
         onSnapshot(schoolDocRef, (snapshot) => {
+          if (isSavingNow) return;
           if (snapshot.exists()) {
             const incoming = normalizeSchoolData(snapshot.data());
-            if (scoreCandidateData(incoming) >= scoreCandidateData(schoolData)) {
+            if ((incoming.updatedAt || 0) >= (schoolData.updatedAt || 0)) {
               schoolData = incoming;
               try {
-                localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(schoolData));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(schoolData));
               } catch (e) {}
               if (session.role) {
                 renderCurrentView();
@@ -1536,7 +1473,8 @@
 
       } catch (err) {
         console.warn('Iniciando em modo local:', err);
-        activateLocalFallback(err?.message || 'Sem conexão com Firestore');
+        isCloudConnected = false;
+        lastCloudError = err?.message || 'Sem conexão com Firestore';
       }
 
       updateCloudBadges();
@@ -1769,7 +1707,7 @@
       closeNewClassModal();
       await persistSchoolData();
       renderCurrentView();
-      showToast('Nova turma/matéria criada!');
+      showToast('Nova turma/matéria criada e salva!');
     };
 
     window.openEditClassModal = () => {
@@ -2001,7 +1939,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="${4 + activities.length}" class="py-8 text-center text-slate-400 text-xs">
-              Nenhum estudante encontrado. Clique em <strong>Cadastrar Aluno</strong> para adicionar.
+              Nenhum estudante matriculado ainda. Clique em <strong>Cadastrar Aluno</strong> para adicionar.
             </td>
           </tr>
         `;
@@ -2205,7 +2143,7 @@
       closeStudentModal();
       await persistSchoolData();
       renderTeacherDashboard();
-      showToast('Estudante matriculado!');
+      showToast('Estudante matriculado e salvo!');
     };
 
     window.openEditStudentModal = (studentId) => {
