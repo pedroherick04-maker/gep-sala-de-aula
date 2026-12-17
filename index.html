@@ -1773,6 +1773,625 @@
           view.classList.add('hidden');
         }
       });
+      if (tab === 'grades') renderTeacherGradebook();
+      else if (tab === 'attendance') renderTeacherAttendance();
+      else if (tab === 'exams') renderTeacherExams();
+    };
+
+    // =====================================================================
+    // PAINEL DO PROFESSOR: DIÁRIO, ALUNOS, TURMAS, ATIVIDADES E CHAMADA
+    // =====================================================================
+    function updateTeacherStats() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const term = session.term;
+      const students = cls.students || [];
+      const activities = (cls.activities && cls.activities[term]) || [];
+      const sessions = (cls.attendance && cls.attendance[term]) || [];
+
+      document.getElementById('stat-total-students').textContent = students.length;
+      document.getElementById('stat-total-activities').textContent = activities.length;
+      document.getElementById('stat-term-ref').textContent = `No ${getTermLabel(term)}`;
+      document.getElementById('stat-attendance-days').textContent = `${sessions.length} aula(s) registrada(s)`;
+
+      const pgText = getPassingGrade().toFixed(1).replace('.', ',');
+      const approvedLeg = document.getElementById('legend-approved');
+      const recoveryLeg = document.getElementById('legend-recovery');
+      if (approvedLeg) approvedLeg.textContent = `Aprovado (≥ ${pgText})`;
+      if (recoveryLeg) recoveryLeg.textContent = `Recuperação (< ${pgText})`;
+
+      let avgSum = 0, avgCount = 0;
+      students.forEach(s => {
+        const a = computeStudentAverage(cls, term, s.id);
+        if (a !== null) { avgSum += a; avgCount++; }
+      });
+      document.getElementById('stat-class-avg').textContent = avgCount > 0 ? (avgSum / avgCount).toFixed(1).replace('.', ',') : '-';
+      document.getElementById('stat-approval-summary').textContent = `Média institucional: ${pgText}`;
+
+      let attSum = 0, attCount = 0;
+      students.forEach(s => {
+        const st = computeStudentAttendanceStats(cls, term, s.id);
+        if (st.pct !== null) { attSum += st.pct; attCount++; }
+      });
+      document.getElementById('stat-class-attendance').textContent = attCount > 0 ? `${Math.round(attSum / attCount)}%` : '-';
+    }
+
+    window.renderTeacherGradebook = () => {
+      updateTeacherStats();
+      const cls = getActiveClass();
+      if (!cls) return;
+      const term = session.term;
+      const calcSel = document.getElementById('calc-mode-select');
+      if (calcSel) calcSel.value = cls.calcMode || 'proportional';
+
+      const activities = (cls.activities && cls.activities[term]) || [];
+      const actBar = document.getElementById('activities-bar');
+      if (activities.length === 0) {
+        actBar.innerHTML = `<span class="text-xs text-slate-400">Nenhuma atividade cadastrada ainda neste período. Clique em <strong>Nova Atividade</strong> acima.</span>`;
+      } else {
+        actBar.innerHTML = activities.map(a => `
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <span class="font-bold text-slate-800">${a.name}</span>
+            <span class="text-slate-400">(máx ${a.max})</span>
+            <button onclick="openActivityModal('${a.id}')" title="Editar" class="text-indigo-600 hover:text-indigo-800"><i class="fa-solid fa-pen"></i></button>
+            <button onclick="deleteActivity('${a.id}')" title="Remover" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        `).join('');
+      }
+
+      const thead = document.getElementById('gradebook-thead');
+      thead.innerHTML = `
+        <tr>
+          <th class="py-3.5 px-4 font-bold w-28">Matrícula</th>
+          <th class="py-3.5 px-4 font-bold min-w-[200px]">Estudante</th>
+          ${activities.map(a => `<th class="py-3.5 px-3 font-bold text-center min-w-[100px]">${a.name}<br><span class="text-[10px] font-normal text-slate-400">Máx: ${a.max}</span></th>`).join('')}
+          <th class="py-3.5 px-3 font-bold text-center min-w-[95px] bg-amber-50/70 text-amber-900">Recuperação</th>
+          <th class="py-3.5 px-4 font-bold text-center min-w-[90px] bg-blue-50/70 text-blue-950">Média</th>
+        </tr>
+      `;
+
+      const query = (document.getElementById('student-search')?.value || '').trim().toLowerCase();
+      const students = (cls.students || []).filter(s =>
+        !query || s.name.toLowerCase().includes(query) || String(s.reg).toLowerCase().includes(query)
+      );
+
+      const tbody = document.getElementById('gradebook-tbody');
+      if (students.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${activities.length + 4}" class="py-8 text-center text-slate-400 text-xs">Nenhum estudante encontrado. Clique em <strong>Cadastrar Aluno</strong> para começar.</td></tr>`;
+        return;
+      }
+
+      const pg = getPassingGrade();
+      tbody.innerHTML = students.map(stu => {
+        const stuGrades = (cls.grades && cls.grades[term] && cls.grades[term][stu.id]) || {};
+        const recVal = (cls.recovery && cls.recovery[term] && cls.recovery[term][stu.id] !== undefined) ? cls.recovery[term][stu.id] : '';
+        const avg = computeStudentAverage(cls, term, stu.id);
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-4 font-mono text-xs font-bold text-slate-500">${stu.reg}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-800">${stu.name}</span>
+                <div class="flex items-center gap-1.5 text-xs">
+                  <button onclick="openEditStudentModal('${stu.id}')" title="Editar aluno" class="p-1 text-slate-400 hover:text-blue-700"><i class="fa-solid fa-pen"></i></button>
+                  <button onclick="copyStudentAccessLink('${stu.reg}', '${stu.name.replace(/'/g, '')}')" title="Copiar matrícula e link" class="p-1 text-slate-400 hover:text-indigo-600"><i class="fa-solid fa-share-nodes"></i></button>
+                  <button onclick="confirmDeleteStudent('${stu.id}', '${stu.name.replace(/'/g, '')}')" title="Remover aluno" class="p-1 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </div>
+            </td>
+            ${activities.map(a => {
+              const gVal = stuGrades[a.id] !== undefined && stuGrades[a.id] !== null ? stuGrades[a.id] : '';
+              return `<td class="py-2.5 px-2 text-center">
+                <input type="number" step="0.1" min="0" max="${a.max}" value="${gVal}" onchange="updateStudentGrade('${stu.id}', '${a.id}', this.value)" class="w-16 text-center py-1.5 px-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </td>`;
+            }).join('')}
+            <td class="py-2.5 px-2 text-center bg-amber-50/40">
+              <input type="number" step="0.1" min="0" max="10" value="${recVal}" onchange="updateStudentRecovery('${stu.id}', this.value)" placeholder="-" class="w-16 text-center py-1.5 px-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </td>
+            <td class="py-3 px-4 text-center font-extrabold bg-blue-50/40 ${avg === null ? 'text-slate-400' : (avg >= pg ? 'text-emerald-700' : 'text-amber-700')}">
+              ${avg === null ? '-' : avg.toFixed(1).replace('.', ',')}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.handleCalcModeChange = async (mode) => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      cls.calcMode = mode;
+      await persistSchoolData();
+      renderTeacherGradebook();
+    };
+
+    window.updateStudentGrade = async (studentId, activityId, val) => {
+      const cls = getActiveClass();
+      const term = session.term;
+      if (!cls.grades[term]) cls.grades[term] = {};
+      if (!cls.grades[term][studentId]) cls.grades[term][studentId] = {};
+      if (val === '' || val === null) {
+        delete cls.grades[term][studentId][activityId];
+      } else {
+        cls.grades[term][studentId][activityId] = parseFloat(val);
+      }
+      await persistSchoolData();
+      renderTeacherGradebook();
+    };
+
+    window.updateStudentRecovery = async (studentId, val) => {
+      const cls = getActiveClass();
+      const term = session.term;
+      if (!cls.recovery[term]) cls.recovery[term] = {};
+      if (val === '' || val === null) {
+        delete cls.recovery[term][studentId];
+      } else {
+        cls.recovery[term][studentId] = parseFloat(val);
+      }
+      await persistSchoolData();
+      renderTeacherGradebook();
+    };
+
+    window.copyStudentAccessLink = (reg, name) => {
+      const url = `${window.location.origin}${window.location.pathname}?matricula=${encodeURIComponent(reg)}`;
+      const txt = `Olá, ${name}! Acesse suas notas no GEP - Sala de Aula:\nLink: ${url}\nMatrícula: ${reg}`;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(`Link e matrícula de ${name} copiados!`);
+    };
+
+    // Modais de Turma
+    window.openNewClassModal = () => {
+      document.getElementById('new-class-name').value = '';
+      document.getElementById('new-class-modal').classList.remove('hidden');
+      document.getElementById('new-class-modal').classList.add('flex');
+    };
+    window.closeNewClassModal = () => {
+      document.getElementById('new-class-modal').classList.add('hidden');
+      document.getElementById('new-class-modal').classList.remove('flex');
+    };
+    window.saveNewClass = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-class-name').value.trim();
+      if (!name) return;
+      const newId = `turma-${Date.now()}`;
+      const termIds = getTermsList().map(t => String(t.id));
+      const newCls = { id: newId, name, calcMode: 'proportional', students: [], activities: {}, grades: {}, recovery: {}, attendance: {}, exams: {} };
+      termIds.forEach(t => {
+        newCls.activities[t] = [];
+        newCls.grades[t] = {};
+        newCls.recovery[t] = {};
+        newCls.attendance[t] = [];
+        newCls.exams[t] = [];
+      });
+      schoolData.classes.push(newCls);
+      session.classId = newId;
+      schoolData.activeClassId = newId;
+      await persistSchoolData();
+      closeNewClassModal();
+      renderCurrentView();
+      showToast(`Turma "${name}" criada!`);
+    };
+
+    window.openEditClassModal = () => {
+      const cls = getActiveClass();
+      if (!cls) return;
+      document.getElementById('edit-class-name-input').value = cls.name;
+      document.getElementById('edit-class-modal').classList.remove('hidden');
+      document.getElementById('edit-class-modal').classList.add('flex');
+    };
+    window.closeEditClassModal = () => {
+      document.getElementById('edit-class-modal').classList.add('hidden');
+      document.getElementById('edit-class-modal').classList.remove('flex');
+    };
+    window.saveEditedClassName = async (e) => {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const name = document.getElementById('edit-class-name-input').value.trim();
+      if (!cls || !name) return;
+      cls.name = name;
+      await persistSchoolData();
+      closeEditClassModal();
+      renderCurrentView();
+      showToast('Nome da turma atualizado!');
+    };
+    window.confirmDeleteActiveClass = () => {
+      if (schoolData.classes.length <= 1) {
+        showToast('É necessário manter pelo menos uma turma cadastrada.', 'warning');
+        return;
+      }
+      const cls = getActiveClass();
+      openConfirmModal('Apagar Turma', `Tem certeza que deseja excluir a turma "${cls.name}" e todos os seus dados?`, async () => {
+        schoolData.classes = schoolData.classes.filter(c => c.id !== cls.id);
+        session.classId = schoolData.classes[0].id;
+        schoolData.activeClassId = session.classId;
+        await persistSchoolData();
+        renderCurrentView();
+        showToast('Turma removida.');
+      });
+    };
+
+    // Modal de Novo Bimestre / Período
+    window.openNewTermModal = () => {
+      document.getElementById('new-term-label').value = '';
+      document.getElementById('new-term-modal').classList.remove('hidden');
+      document.getElementById('new-term-modal').classList.add('flex');
+    };
+    window.closeNewTermModal = () => {
+      document.getElementById('new-term-modal').classList.add('hidden');
+      document.getElementById('new-term-modal').classList.remove('flex');
+    };
+    window.saveNewTerm = async (e) => {
+      e.preventDefault();
+      const label = document.getElementById('new-term-label').value.trim();
+      if (!label) return;
+      const newId = String(Date.now());
+      schoolData.terms.push({ id: newId, label });
+      schoolData.classes.forEach(c => {
+        c.activities[newId] = [];
+        c.grades[newId] = {};
+        c.recovery[newId] = {};
+        c.attendance[newId] = [];
+        c.exams[newId] = [];
+      });
+      session.term = newId;
+      await persistSchoolData();
+      closeNewTermModal();
+      enterMainApp();
+      showToast(`Período "${label}" adicionado!`);
+    };
+
+    // Modais de Estudante
+    window.openStudentModal = () => {
+      document.getElementById('new-student-name').value = '';
+      generateUniqueRegInput();
+      document.getElementById('student-modal').classList.remove('hidden');
+      document.getElementById('student-modal').classList.add('flex');
+    };
+    window.closeStudentModal = () => {
+      document.getElementById('student-modal').classList.add('hidden');
+      document.getElementById('student-modal').classList.remove('flex');
+    };
+    window.generateUniqueRegInput = () => {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('new-student-reg').value = `2026${num}`;
+    };
+    window.saveNewStudent = async (e) => {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const name = document.getElementById('new-student-name').value.trim();
+      const reg = document.getElementById('new-student-reg').value.trim();
+      if (!cls || !name || !reg) return;
+      cls.students.push({ id: `stu-${Date.now()}`, name, reg });
+      await persistSchoolData();
+      closeStudentModal();
+      renderTeacherGradebook();
+      showToast(`Aluno "${name}" matriculado!`);
+    };
+    window.openEditStudentModal = (studentId) => {
+      const cls = getActiveClass();
+      const stu = (cls.students || []).find(s => s.id === studentId);
+      if (!stu) return;
+      document.getElementById('edit-student-id').value = stu.id;
+      document.getElementById('edit-student-name').value = stu.name;
+      document.getElementById('edit-student-reg').value = stu.reg;
+      document.getElementById('edit-student-modal').classList.remove('hidden');
+      document.getElementById('edit-student-modal').classList.add('flex');
+    };
+    window.closeEditStudentModal = () => {
+      document.getElementById('edit-student-modal').classList.add('hidden');
+      document.getElementById('edit-student-modal').classList.remove('flex');
+    };
+    window.saveEditedStudent = async (e) => {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const id = document.getElementById('edit-student-id').value;
+      const name = document.getElementById('edit-student-name').value.trim();
+      const reg = document.getElementById('edit-student-reg').value.trim();
+      const stu = (cls.students || []).find(s => s.id === id);
+      if (!stu || !name || !reg) return;
+      stu.name = name;
+      stu.reg = reg;
+      await persistSchoolData();
+      closeEditStudentModal();
+      renderTeacherGradebook();
+      showToast('Dados do estudante atualizados!');
+    };
+    window.confirmDeleteStudent = (studentId, name) => {
+      openConfirmModal('Remover Estudante', `Deseja remover "${name}" desta turma?`, async () => {
+        const cls = getActiveClass();
+        cls.students = (cls.students || []).filter(s => s.id !== studentId);
+        await persistSchoolData();
+        renderTeacherGradebook();
+        showToast('Estudante removido.');
+      });
+    };
+
+    // Modais de Atividade Avaliativa
+    window.openActivityModal = (activityId = null) => {
+      const cls = getActiveClass();
+      const term = session.term;
+      document.getElementById('activity-id').value = activityId || '';
+      if (activityId) {
+        const act = (cls.activities[term] || []).find(a => a.id === activityId);
+        if (act) {
+          document.getElementById('activity-name').value = act.name;
+          document.getElementById('activity-date').value = act.date || new Date().toISOString().slice(0, 10);
+          document.getElementById('activity-max').value = act.max;
+          document.getElementById('activity-modal-title').innerHTML = '<i class="fa-solid fa-pen"></i><span>Editar Atividade</span>';
+        }
+      } else {
+        document.getElementById('activity-name').value = '';
+        document.getElementById('activity-date').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('activity-max').value = 10;
+        document.getElementById('activity-modal-title').innerHTML = '<i class="fa-solid fa-clipboard-list"></i><span>Nova Atividade Avaliativa</span>';
+      }
+      document.getElementById('activity-modal').classList.remove('hidden');
+      document.getElementById('activity-modal').classList.add('flex');
+    };
+    window.closeActivityModal = () => {
+      document.getElementById('activity-modal').classList.add('hidden');
+      document.getElementById('activity-modal').classList.remove('flex');
+    };
+    window.saveActivity = async (e) => {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const term = session.term;
+      const id = document.getElementById('activity-id').value;
+      const name = document.getElementById('activity-name').value.trim();
+      const date = document.getElementById('activity-date').value;
+      const max = parseFloat(document.getElementById('activity-max').value) || 10;
+      if (!cls.activities[term]) cls.activities[term] = [];
+      if (id) {
+        const act = cls.activities[term].find(a => a.id === id);
+        if (act) { act.name = name; act.date = date; act.max = max; }
+      } else {
+        cls.activities[term].push({ id: `act-${Date.now()}`, name, date, max });
+      }
+      await persistSchoolData();
+      closeActivityModal();
+      renderTeacherGradebook();
+      showToast('Atividade salva!');
+    };
+    window.deleteActivity = (activityId) => {
+      openConfirmModal('Remover Atividade', 'Tem certeza que deseja excluir esta coluna de atividade?', async () => {
+        const cls = getActiveClass();
+        const term = session.term;
+        cls.activities[term] = (cls.activities[term] || []).filter(a => a.id !== activityId);
+        await persistSchoolData();
+        renderTeacherGradebook();
+        showToast('Atividade removida.');
+      });
+    };
+
+    // Frequência / Chamada
+    window.renderTeacherAttendance = () => {
+      updateTeacherStats();
+      const cls = getActiveClass();
+      const term = session.term;
+      const dateInput = document.getElementById('attendance-date-input');
+      const topicInput = document.getElementById('attendance-topic-input');
+      if (dateInput) dateInput.value = session.selectedAttendanceDate;
+
+      const sessions = cls.attendance[term] || [];
+      const current = sessions.find(s => s.date === session.selectedAttendanceDate);
+      if (topicInput) topicInput.value = current ? (current.topic || '') : '';
+      const delBtn = document.getElementById('btn-delete-attendance-day');
+      if (delBtn) {
+        if (current) { delBtn.classList.remove('hidden'); delBtn.classList.add('flex'); }
+        else { delBtn.classList.add('hidden'); delBtn.classList.remove('flex'); }
+      }
+
+      const pills = document.getElementById('attendance-dates-pills');
+      if (sessions.length === 0) {
+        pills.innerHTML = `<span class="text-xs text-slate-400">Nenhuma aula registrada neste período ainda.</span>`;
+      } else {
+        const sorted = [...sessions].sort((a, b) => b.date.localeCompare(a.date));
+        pills.innerHTML = sorted.map(s => `
+          <button onclick="handleAttendanceDateChange('${s.date}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${s.date === session.selectedAttendanceDate ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+            ${s.date.split('-').reverse().join('/')}
+          </button>
+        `).join('');
+      }
+
+      const students = cls.students || [];
+      const tbody = document.getElementById('attendance-tbody');
+      if (students.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Cadastre alunos na aba Diário de Notas para fazer a chamada.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = students.map(stu => {
+        const st = current?.records?.[stu.id] || '';
+        const stats = computeStudentAttendanceStats(cls, term, stu.id);
+        return `
+          <tr>
+            <td class="py-3 px-4 font-mono text-xs font-bold text-slate-500">${stu.reg}</td>
+            <td class="py-3 px-4 font-bold text-slate-800">${stu.name}</td>
+            <td class="py-3 px-4 text-center">
+              <div class="inline-flex rounded-lg overflow-hidden border border-slate-200 text-xs font-bold">
+                <button onclick="setStudentAttendance('${stu.id}', 'P')" class="px-3 py-1.5 ${st === 'P' ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 hover:bg-emerald-50'}">P</button>
+                <button onclick="setStudentAttendance('${stu.id}', 'F')" class="px-3 py-1.5 border-l border-slate-200 ${st === 'F' ? 'bg-red-600 text-white' : 'bg-white text-slate-600 hover:bg-red-50'}">F</button>
+                <button onclick="setStudentAttendance('${stu.id}', 'J')" class="px-3 py-1.5 border-l border-slate-200 ${st === 'J' ? 'bg-amber-500 text-white' : 'bg-white text-slate-600 hover:bg-amber-50'}">J</button>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center text-emerald-700 font-bold">${stats.present}</td>
+            <td class="py-3 px-3 text-center text-red-600 font-bold">${stats.absent}</td>
+            <td class="py-3 px-4 text-center font-extrabold ${stats.pct === null ? 'text-slate-400' : (stats.pct >= 75 ? 'text-emerald-700' : 'text-red-600')}">
+              ${stats.pct === null ? '-' : `${Math.round(stats.pct)}%`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.handleAttendanceDateChange = (date) => {
+      session.selectedAttendanceDate = date;
+      renderTeacherAttendance();
+    };
+    window.ensureAttendanceSession = async (showNotice = false) => {
+      const cls = getActiveClass();
+      const term = session.term;
+      if (!cls.attendance[term]) cls.attendance[term] = [];
+      let current = cls.attendance[term].find(s => s.date === session.selectedAttendanceDate);
+      if (!current) {
+        current = { date: session.selectedAttendanceDate, topic: document.getElementById('attendance-topic-input')?.value.trim() || '', records: {} };
+        cls.attendance[term].push(current);
+      } else {
+        current.topic = document.getElementById('attendance-topic-input')?.value.trim() || current.topic;
+      }
+      await persistSchoolData();
+      renderTeacherAttendance();
+      if (showNotice) showToast('Chamada salva!');
+      return current;
+    };
+    window.handleAttendanceTopicChange = async (val) => {
+      const cls = getActiveClass();
+      const current = (cls.attendance[session.term] || []).find(s => s.date === session.selectedAttendanceDate);
+      if (current) {
+        current.topic = val;
+        await persistSchoolData();
+      }
+    };
+    window.setStudentAttendance = async (studentId, status) => {
+      const current = await ensureAttendanceSession(false);
+      current.records[studentId] = status;
+      await persistSchoolData();
+      renderTeacherAttendance();
+    };
+    window.markAllPresent = async () => {
+      const cls = getActiveClass();
+      const current = await ensureAttendanceSession(false);
+      (cls.students || []).forEach(s => { current.records[s.id] = 'P'; });
+      await persistSchoolData();
+      renderTeacherAttendance();
+      showToast('Todos marcados como presentes!');
+    };
+    window.confirmDeleteAttendanceSession = () => {
+      openConfirmModal('Excluir Dia de Chamada', 'Deseja remover o registro de chamada desta data?', async () => {
+        const cls = getActiveClass();
+        cls.attendance[session.term] = (cls.attendance[session.term] || []).filter(s => s.date !== session.selectedAttendanceDate);
+        await persistSchoolData();
+        renderTeacherAttendance();
+        showToast('Registro de chamada removido.');
+      });
+    };
+
+    // Provas Online do Professor (Lista + Editor Manual/IA)
+    window.renderTeacherExams = () => {
+      updateTeacherStats();
+      const cls = getActiveClass();
+      const term = session.term;
+      const exams = (cls.exams && cls.exams[term]) || [];
+      const container = document.getElementById('teacher-exams-list');
+      if (exams.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">Nenhuma prova online publicada neste período ainda. Clique em <strong>Gerar Prova com IA</strong> ou <strong>Criar Prova Manual</strong>.</div>`;
+        return;
+      }
+      container.innerHTML = exams.map(ex => `
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">${(ex.questions || []).length} questões</span>
+              <span class="text-xs text-slate-400">${(ex.submissions || []).length} resposta(s)</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-800 mt-2">${ex.title}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Valor: <strong>${ex.maxScore} pontos</strong></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openExamResultsModal('${ex.id}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs">Ver Resultados & Erros</button>
+            <button onclick="deleteExam('${ex.id}')" class="py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.deleteExam = (examId) => {
+      openConfirmModal('Excluir Prova', 'Tem certeza que deseja excluir esta prova online?', async () => {
+        const cls = getActiveClass();
+        cls.exams[session.term] = (cls.exams[session.term] || []).filter(e => e.id !== examId);
+        await persistSchoolData();
+        renderTeacherExams();
+        showToast('Prova removida.');
+      });
+    };
+
+    let builderQuestions = [];
+    window.openNewExamModal = (title = '', maxScore = 10, questions = null) => {
+      document.getElementById('exam-modal-title').value = title;
+      document.getElementById('exam-modal-max').value = maxScore;
+      builderQuestions = Array.isArray(questions) && questions.length > 0
+        ? questions
+        : [{ type: 'mcq', text: '', options: ['', '', '', ''], correctIndex: 0 }];
+      renderExamBuilder();
+      document.getElementById('new-exam-modal').classList.remove('hidden');
+      document.getElementById('new-exam-modal').classList.add('flex');
+    };
+    window.closeNewExamModal = () => {
+      document.getElementById('new-exam-modal').classList.add('hidden');
+      document.getElementById('new-exam-modal').classList.remove('flex');
+    };
+    window.addExamQuestionBlock = (type = 'mcq') => {
+      builderQuestions.push(type === 'written'
+        ? { type: 'written', text: '', options: [], correctIndex: 0, expectedAnswer: '' }
+        : { type: 'mcq', text: '', options: ['', '', '', ''], correctIndex: 0 });
+      renderExamBuilder();
+    };
+    window.removeExamQuestionBlock = (idx) => {
+      builderQuestions.splice(idx, 1);
+      renderExamBuilder();
+    };
+    function renderExamBuilder() {
+      const letters = ['A', 'B', 'C', 'D'];
+      const container = document.getElementById('exam-questions-builder');
+      container.innerHTML = builderQuestions.map((q, idx) => `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700">Questão ${idx + 1} (${q.type === 'written' ? 'Escrita' : 'Múltipla Escolha'})</span>
+            <button type="button" onclick="removeExamQuestionBlock(${idx})" class="text-red-500 hover:text-red-700 font-bold">Remover</button>
+          </div>
+          <input type="text" required value="${(q.text || '').replace(/"/g, '&quot;')}" onchange="builderQuestions[${idx}].text = this.value" placeholder="Enunciado da questão..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+          ${q.type === 'written'
+            ? `<input type="text" value="${(q.expectedAnswer || '').replace(/"/g, '&quot;')}" onchange="builderQuestions[${idx}].expectedAnswer = this.value" placeholder="Gabarito esperado (opcional, para você consultar)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">`
+            : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${[0,1,2,3].map(oi => `
+                  <label class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                    <input type="radio" name="b-corr-${idx}" ${q.correctIndex === oi ? 'checked' : ''} onchange="builderQuestions[${idx}].correctIndex = ${oi}">
+                    <span class="font-bold">${letters[oi]})</span>
+                    <input type="text" required value="${((q.options && q.options[oi]) || '').replace(/"/g, '&quot;')}" onchange="builderQuestions[${idx}].options[${oi}] = this.value" class="flex-1 focus:outline-none">
+                  </label>
+                `).join('')}
+              </div>`
+          }
+        </div>
+      `).join('');
+    }
+    window.saveCustomExam = async (e) => {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const term = session.term;
+      const title = document.getElementById('exam-modal-title').value.trim();
+      const maxScore = parseFloat(document.getElementById('exam-modal-max').value) || 10;
+      if (!title || builderQuestions.length === 0) return;
+      const actId = `act-${Date.now()}`;
+      if (!cls.activities[term]) cls.activities[term] = [];
+      cls.activities[term].push({ id: actId, name: title, date: new Date().toISOString().slice(0, 10), max: maxScore });
+      if (!cls.exams[term]) cls.exams[term] = [];
+      cls.exams[term].push({
+        id: `exam-${Date.now()}`,
+        title,
+        maxScore,
+        activityId: actId,
+        questions: builderQuestions.map(q => ({ ...q, options: [...(q.options || [])] })),
+        submissions: []
+      });
+      await persistSchoolData();
+      closeNewExamModal();
+      renderTeacherExams();
+      showToast('Prova publicada no app!');
     };
 
     function updateCloudBadges() {
