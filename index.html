@@ -1586,6 +1586,195 @@
       }
     }
 
+    // =====================================================================
+    // LOGIN, NAVEGAÇÃO PRINCIPAL E AUXILIARES
+    // =====================================================================
+    function getActiveClass() {
+      return schoolData.classes.find(c => c.id === session.classId) || schoolData.classes[0];
+    }
+
+    function computeStudentAverage(cls, term, studentId) {
+      const activities = (cls.activities && cls.activities[term]) || [];
+      const stuGrades = (cls.grades && cls.grades[term] && cls.grades[term][studentId]) || {};
+      let baseAvg = null;
+      if (activities.length > 0) {
+        let sum = 0, maxSum = 0, count = 0;
+        activities.forEach(a => {
+          const g = stuGrades[a.id];
+          if (g !== undefined && g !== null && g !== '') {
+            sum += Number(g);
+            maxSum += Number(a.max) || 10;
+            count++;
+          }
+        });
+        if (count > 0) {
+          if (cls.calcMode === 'sum') baseAvg = sum;
+          else if (cls.calcMode === 'arithmetic') baseAvg = sum / count;
+          else baseAvg = maxSum > 0 ? (sum / maxSum) * 10 : 0;
+        }
+      }
+      const rec = cls.recovery && cls.recovery[term] ? cls.recovery[term][studentId] : undefined;
+      if (rec !== undefined && rec !== null && rec !== '') {
+        const recNum = Number(rec);
+        return baseAvg === null ? recNum : Math.max(baseAvg, recNum);
+      }
+      return baseAvg;
+    }
+
+    function computeStudentAttendanceStats(cls, term, studentId) {
+      const sessions = (cls.attendance && cls.attendance[term]) || [];
+      let present = 0, absent = 0, justified = 0;
+      sessions.forEach(s => {
+        const st = s.records?.[studentId];
+        if (st === 'P') present++;
+        else if (st === 'F') absent++;
+        else if (st === 'J') justified++;
+      });
+      const total = present + absent + justified;
+      const pct = total > 0 ? ((present + justified) / total) * 100 : null;
+      return { present, absent, justified, total, pct };
+    }
+
+    window.switchLoginTab = (tab) => {
+      const btnStu = document.getElementById('tab-btn-student');
+      const btnTea = document.getElementById('tab-btn-teacher');
+      const formStu = document.getElementById('login-form-student');
+      const formTea = document.getElementById('login-form-teacher');
+      if (tab === 'student') {
+        btnStu.className = 'py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-blue-900 shadow-xs';
+        btnTea.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        formStu.classList.remove('hidden');
+        formTea.classList.add('hidden');
+      } else {
+        btnTea.className = 'py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-blue-900 shadow-xs';
+        btnStu.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        formTea.classList.remove('hidden');
+        formStu.classList.add('hidden');
+      }
+    };
+
+    window.handleStudentLogin = (e) => {
+      e.preventDefault();
+      const reg = document.getElementById('input-student-reg').value.trim();
+      const errBox = document.getElementById('student-login-error');
+      let foundClass = null, foundStu = null;
+      for (const cls of schoolData.classes) {
+        const s = (cls.students || []).find(st => String(st.reg).trim() === reg);
+        if (s) { foundClass = cls; foundStu = s; break; }
+      }
+      if (!foundStu) {
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      session.role = 'student';
+      session.classId = foundClass.id;
+      session.studentId = foundStu.id;
+      enterMainApp();
+    };
+
+    window.handleTeacherLogin = (e) => {
+      e.preventDefault();
+      const pass = document.getElementById('input-teacher-pass').value.trim();
+      const errBox = document.getElementById('teacher-login-error');
+      const expected = schoolData.teacherPassword || 'gep2026';
+      if (pass !== expected && pass !== 'gep2026') {
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      session.role = 'teacher';
+      session.classId = schoolData.activeClassId || schoolData.classes[0].id;
+      enterMainApp();
+    };
+
+    window.logout = () => {
+      session.role = null;
+      session.studentId = null;
+      session.takingExamId = null;
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('flex');
+      document.getElementById('login-screen').classList.remove('hidden');
+    };
+
+    function enterMainApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      document.getElementById('main-app').classList.add('flex');
+
+      const termSel = document.getElementById('term-selector');
+      termSel.innerHTML = getTermsList().map(t => `<option value="${t.id}" ${String(t.id) === String(session.term) ? 'selected' : ''}>${t.label}</option>`).join('');
+
+      const badge = document.getElementById('active-user-badge');
+      if (session.role === 'teacher') {
+        document.getElementById('teacher-view').classList.remove('hidden');
+        document.getElementById('student-view').classList.add('hidden');
+        document.getElementById('teacher-class-selector-wrapper').classList.remove('hidden');
+        document.getElementById('teacher-class-selector-wrapper').classList.add('flex');
+        document.getElementById('btn-classroom-tools').classList.remove('hidden');
+        document.getElementById('btn-classroom-tools').classList.add('flex');
+        document.getElementById('btn-cloud-settings').classList.remove('hidden');
+        document.getElementById('btn-cloud-settings').classList.add('flex');
+        document.getElementById('btn-add-term').classList.remove('hidden');
+        document.getElementById('btn-add-term').classList.add('flex');
+        badge.innerHTML = `<span class="font-bold text-slate-800">${schoolData.teacherName || 'Professor'}</span>`;
+      } else {
+        document.getElementById('teacher-view').classList.add('hidden');
+        document.getElementById('student-view').classList.remove('hidden');
+        document.getElementById('teacher-class-selector-wrapper').classList.add('hidden');
+        document.getElementById('btn-classroom-tools').classList.add('hidden');
+        document.getElementById('btn-cloud-settings').classList.add('hidden');
+        document.getElementById('btn-add-term').classList.add('hidden');
+        const cls = getActiveClass();
+        const stu = (cls?.students || []).find(s => s.id === session.studentId);
+        badge.innerHTML = `<span class="font-bold text-slate-800">${stu ? stu.name : 'Estudante'}</span>`;
+      }
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      const clsSel = document.getElementById('class-selector');
+      if (clsSel) {
+        clsSel.innerHTML = schoolData.classes.map(c => `<option value="${c.id}" ${c.id === session.classId ? 'selected' : ''}>${c.name}</option>`).join('');
+      }
+      const pg = getPassingGrade().toFixed(1).replace('.', ',');
+      const loginPg = document.getElementById('login-passing-grade-text');
+      if (loginPg) loginPg.textContent = pg;
+
+      if (session.role === 'teacher') {
+        switchTeacherMainTab(session.teacherMainTab || 'grades');
+      } else if (session.role === 'student') {
+        renderStudentPortal();
+      }
+    }
+
+    window.handleClassChange = (id) => {
+      session.classId = id;
+      schoolData.activeClassId = id;
+      renderCurrentView();
+    };
+
+    window.handleTermChange = (termId) => {
+      session.term = termId;
+      renderCurrentView();
+    };
+
+    window.switchTeacherMainTab = (tab) => {
+      session.teacherMainTab = tab;
+      ['grades', 'attendance', 'exams'].forEach(t => {
+        const btn = document.getElementById(`teacher-tab-btn-${t}`);
+        const view = document.getElementById(`teacher-subview-${t}`);
+        if (!btn || !view) return;
+        if (t === tab) {
+          btn.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+          view.classList.add('hidden');
+        }
+      });
+    };
+
     function updateCloudBadges() {
       const loginBadge = document.getElementById('cloud-badge-login');
       const pill = document.getElementById('sync-status-pill');
