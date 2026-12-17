@@ -855,148 +855,54 @@
         </div>
 
         <div class="flex items-center justify-between pt-2 border-t border-slate-200">
-          <span class="text-xs font-bold uppercase text-slate-600">Questões de Múltipla Escolha</span>
-          <button type="button" onclick="addExamQuestionBlock()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1">
-            <i class="fa-solid fa-plus"></i> Adicionar Questão
-          </button>
+          <span class="text-xs font-bold uppercase text-slate-600">Questões da Prova</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="addExamQuestionBlock('mcq')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> Objetiva (A-D)
+            </button>
+            <button type="button" onclick="addExamQuestionBlock('written')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center gap-1">
+              <i class="fa-solid fa-pen"></i> Escrita
+            </button>
+          </div>
         </div>
 
-        <div id="exam-questions-builder" class="space-y-4"></div>
+        <div id="exam-questions-builder" class="space-y-3"></div>
 
         <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
           <button type="button" onclick="closeNewExamModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Publicar Prova no App</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-sm">Publicar Prova no App</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Ver Resultados de uma Prova Online (com Revisão de Erros por Questão) -->
+  <!-- Modal: Resultados da Prova & Análise de Erros -->
   <div id="exam-results-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[88vh] flex flex-col">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
       <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
         <h3 id="exam-results-title" class="font-bold text-base">Resultados da Prova</h3>
         <button onclick="closeExamResultsModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <div id="exam-results-body" class="p-6 overflow-y-auto custom-scrollbar space-y-4 text-sm"></div>
-      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+      <div id="exam-results-body" class="p-6 space-y-5 overflow-y-auto custom-scrollbar text-sm"></div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
         <button onclick="closeExamResultsModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs">Fechar</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Nova / Editar Atividade -->
-  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
-        <h3 id="activity-modal-title" class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-clipboard-list"></i>
-          <span>Nova Atividade Avaliativa</span>
-        </h3>
-        <button onclick="closeActivityModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form onsubmit="saveActivity(event)" class="p-6 space-y-4">
-        <input type="hidden" id="activity-id">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Título da Atividade *</label>
-          <input type="text" id="activity-name" required placeholder="Ex: Prova Bimestral, Seminário, Trabalho..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Data *</label>
-            <input type="date" id="activity-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pontuação Máxima *</label>
-            <input type="number" id="activity-max" required step="0.5" min="0.5" max="100" value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
-          </div>
-        </div>
-        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onclick="closeActivityModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Salvar na Nuvem</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Cadastrar Novo Aluno -->
-  <div id="student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-user-plus"></i>
-          <span>Cadastrar Novo Estudante</span>
-        </h3>
-        <button onclick="closeStudentModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form onsubmit="saveNewStudent(event)" class="p-6 space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome Completo do Aluno *</label>
-          <input type="text" id="new-student-name" required placeholder="Ex: Mariana Oliveira Costa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-bold text-slate-700 uppercase">Número de Matrícula Único *</label>
-            <button type="button" onclick="generateUniqueRegInput()" class="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Gerar automático
-            </button>
-          </div>
-          <input type="text" id="new-student-reg" required placeholder="Ex: 2026009" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600">
-          <p class="text-[11px] text-slate-400 mt-1">O estudante usará este número exato para entrar no portal.</p>
-        </div>
-        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onclick="closeStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-sm">Matricular Aluno</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Editar Nome / Matrícula do Aluno Existente -->
-  <div id="edit-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-user-pen"></i>
-          <span>Editar Dados do Estudante</span>
-        </h3>
-        <button onclick="closeEditStudentModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form onsubmit="saveEditedStudent(event)" class="p-6 space-y-4">
-        <input type="hidden" id="edit-student-id">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome Completo do Aluno *</label>
-          <input type="text" id="edit-student-name" required placeholder="Nome atualizado do estudante" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Número de Matrícula *</label>
-          <input type="text" id="edit-student-reg" required placeholder="Ex: 2026001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600">
-          <p class="text-[11px] text-slate-400 mt-1">Todas as notas, presenças e provas já realizadas serão mantidas intactas.</p>
-        </div>
-        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onclick="closeEditStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Salvar Alterações</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Criar Nova Turma -->
+  <!-- Modal: Nova Turma / Matéria -->
   <div id="new-class-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
       <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-users-rectangle"></i>
-          <span>Criar Nova Turma / Matéria</span>
-        </h3>
+        <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-users-rectangle"></i><span>Nova Turma / Matéria</span></h3>
         <button onclick="closeNewClassModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <form onsubmit="saveNewClass(event)" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome da Turma / Disciplina *</label>
+          <label for="new-class-name" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome da Turma / Disciplina *</label>
           <input type="text" id="new-class-name" required placeholder="Ex: 2º Ano B - Língua Portuguesa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
         </div>
-        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button type="button" onclick="closeNewClassModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Criar Turma</button>
         </div>
@@ -1008,18 +914,15 @@
   <div id="edit-class-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
       <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-pen"></i>
-          <span>Editar Nome da Turma / Matéria</span>
-        </h3>
+        <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-pen"></i><span>Editar Turma / Matéria</span></h3>
         <button onclick="closeEditClassModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <form onsubmit="saveEditedClassName(event)" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Novo Nome da Turma / Disciplina *</label>
-          <input type="text" id="edit-class-name-input" required placeholder="Ex: 1º Ano A - Língua Portuguesa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          <label for="edit-class-name-input" class="block text-xs font-bold text-slate-700 uppercase mb-1">Novo Nome da Turma *</label>
+          <input type="text" id="edit-class-name-input" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
         </div>
-        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button type="button" onclick="closeEditClassModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-sm">Salvar Alteração</button>
         </div>
@@ -1027,63 +930,132 @@
     </div>
   </div>
 
-  <!-- Modal: Compartilhar Acesso com o Estudante -->
-  <!-- Modal: Adicionar Novo Bimestre / Período -->
+  <!-- Modal: Novo Bimestre / Período -->
   <div id="new-term-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
       <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-regular fa-calendar-plus"></i>
-          <span>Adicionar Novo Bimestre / Período</span>
-        </h3>
+        <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-regular fa-calendar-plus"></i><span>Adicionar Bimestre / Período</span></h3>
         <button onclick="closeNewTermModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <form onsubmit="saveNewTerm(event)" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome do Período *</label>
-          <input type="text" id="new-term-label" required placeholder="Ex: 5º Bimestre, Recuperação Final..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          <label for="new-term-label" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome do Período *</label>
+          <input type="text" id="new-term-label" required placeholder="Ex: 5º Bimestre ou Recuperação Final" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
         </div>
-        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button type="button" onclick="closeNewTermModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Criar Período</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Adicionar Período</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Configurar Nuvem / Senha do Professor / Ajuda -->
+  <!-- Modal: Cadastrar Aluno -->
+  <div id="student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-user-plus"></i><span>Cadastrar Estudante</span></h3>
+        <button onclick="closeStudentModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveNewStudent(event)" class="p-6 space-y-4">
+        <div>
+          <label for="new-student-name" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome Completo *</label>
+          <input type="text" id="new-student-name" required placeholder="Ex: Ana Beatriz Souza" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        </div>
+        <div>
+          <label for="new-student-reg" class="block text-xs font-bold text-slate-700 uppercase mb-1">Número de Matrícula *</label>
+          <div class="flex gap-2">
+            <input type="text" id="new-student-reg" required class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600">
+            <button type="button" onclick="generateUniqueRegInput()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300">Gerar</button>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-sm">Matricular</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Aluno -->
+  <div id="edit-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-user-pen"></i><span>Editar Estudante</span></h3>
+        <button onclick="closeEditStudentModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveEditedStudent(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-student-id">
+        <div>
+          <label for="edit-student-name" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome Completo *</label>
+          <input type="text" id="edit-student-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        </div>
+        <div>
+          <label for="edit-student-reg" class="block text-xs font-bold text-slate-700 uppercase mb-1">Matrícula *</label>
+          <input type="text" id="edit-student-reg" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeEditStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-sm">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nova / Editar Atividade Avaliativa -->
+  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
+        <h3 id="activity-modal-title" class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-clipboard-list"></i><span>Nova Atividade Avaliativa</span></h3>
+        <button onclick="closeActivityModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveActivity(event)" class="p-6 space-y-4">
+        <input type="hidden" id="activity-id">
+        <div>
+          <label for="activity-name" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome da Atividade *</label>
+          <input type="text" id="activity-name" required placeholder="Ex: Prova 1, Trabalho em Grupo..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="activity-date" class="block text-xs font-bold text-slate-700 uppercase mb-1">Data</label>
+            <input type="date" id="activity-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          </div>
+          <div>
+            <label for="activity-max" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nota Máxima *</label>
+            <input type="number" id="activity-max" required step="0.5" min="1" max="100" value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeActivityModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Salvar Atividade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Configurar Nuvem / Ajuda & Backup -->
   <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden max-h-[90vh] flex flex-col">
       <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-cloud"></i>
-          <span>Configurar Nuvem, Senha & Ajuda</span>
-        </h3>
+        <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-gear"></i><span>Configurar Nuvem / Ajuda</span></h3>
         <button onclick="closeSettingsModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar text-sm">
-        <div id="settings-cloud-status-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1"></div>
+      <div class="p-6 space-y-4 overflow-y-auto custom-scrollbar">
+        <div id="settings-cloud-status-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-sm"></div>
 
-        <!-- Botão de Restauração Manual de Dados Anteriores -->
-        <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
-          <h4 class="font-bold text-indigo-950 flex items-center gap-2 text-xs uppercase tracking-wider">
-            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
-            <span>Backup de Segurança (Exportar / Restaurar)</span>
-          </h4>
-          <p class="text-xs text-slate-600">Baixe uma cópia de segurança das suas turmas, alunos, notas e provas no seu aparelho ou restaure a qualquer momento.</p>
+        <!-- Backup de Segurança JSON -->
+        <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2.5">
+          <span class="block text-xs font-bold text-blue-900 uppercase">Backup de Segurança (Recomendado)</span>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-download"></i>
-              <span>Baixar Backup</span>
+            <button type="button" onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-download"></i><span>Baixar Backup</span>
             </button>
-            <label class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer">
-              <i class="fa-solid fa-upload"></i>
-              <span>Restaurar Backup</span>
-              <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
+            <label class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-upload"></i><span>Restaurar Backup</span>
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
             </label>
-            <button type="button" onclick="forceRecoverLegacyCloudData()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs">
-              <i class="fa-solid fa-magnifying-glass-arrow-right"></i>
-              <span>Buscar Backup Antigo</span>
+            <button type="button" onclick="forceRecoverLegacyCloudData()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-down"></i><span>Buscar Antigos</span>
             </button>
           </div>
         </div>
@@ -1114,6 +1086,16 @@
             <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Alterar Senha</button>
           </div>
           <p class="text-[11px] text-slate-400">Senha padrão de emergência: <code class="bg-slate-200 px-1 rounded text-slate-700">gep2026</code></p>
+        </form>
+
+        <!-- Chave da API Gemini para Geração Real de Provas com IA -->
+        <form onsubmit="saveGeminiApiKey(event)" class="p-4 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2.5">
+          <label for="gemini-api-key-input" class="block text-xs font-bold text-purple-900 uppercase">Chave da IA (Gemini API Key)</label>
+          <div class="flex gap-2">
+            <input type="password" id="gemini-api-key-input" placeholder="Cole sua chave AIza..." class="flex-1 px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-mono">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs">Salvar Chave</button>
+          </div>
+          <p class="text-[11px] text-purple-800">Com a chave gratuita do Google AI Studio, a IA gera provas reais de qualquer matéria. Sem chave, o sistema usa o banco local de questões.</p>
         </form>
       </div>
       <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
@@ -2319,11 +2301,11 @@
       });
     };
 
-    let builderQuestions = [];
+    window.builderQuestions = [];
     window.openNewExamModal = (title = '', maxScore = 10, questions = null) => {
       document.getElementById('exam-modal-title').value = title;
       document.getElementById('exam-modal-max').value = maxScore;
-      builderQuestions = Array.isArray(questions) && questions.length > 0
+      window.builderQuestions = Array.isArray(questions) && questions.length > 0
         ? questions
         : [{ type: 'mcq', text: '', options: ['', '', '', ''], correctIndex: 0 }];
       renderExamBuilder();
@@ -2335,33 +2317,33 @@
       document.getElementById('new-exam-modal').classList.remove('flex');
     };
     window.addExamQuestionBlock = (type = 'mcq') => {
-      builderQuestions.push(type === 'written'
+      window.builderQuestions.push(type === 'written'
         ? { type: 'written', text: '', options: [], correctIndex: 0, expectedAnswer: '' }
         : { type: 'mcq', text: '', options: ['', '', '', ''], correctIndex: 0 });
       renderExamBuilder();
     };
     window.removeExamQuestionBlock = (idx) => {
-      builderQuestions.splice(idx, 1);
+      window.builderQuestions.splice(idx, 1);
       renderExamBuilder();
     };
     function renderExamBuilder() {
       const letters = ['A', 'B', 'C', 'D'];
       const container = document.getElementById('exam-questions-builder');
-      container.innerHTML = builderQuestions.map((q, idx) => `
+      container.innerHTML = window.builderQuestions.map((q, idx) => `
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
           <div class="flex items-center justify-between">
             <span class="font-bold text-slate-700">Questão ${idx + 1} (${q.type === 'written' ? 'Escrita' : 'Múltipla Escolha'})</span>
             <button type="button" onclick="removeExamQuestionBlock(${idx})" class="text-red-500 hover:text-red-700 font-bold">Remover</button>
           </div>
-          <input type="text" required value="${(q.text || '').replace(/"/g, '&quot;')}" onchange="builderQuestions[${idx}].text = this.value" placeholder="Enunciado da questão..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+          <input type="text" required value="${(q.text || '').replace(/"/g, '&quot;')}" oninput="window.builderQuestions[${idx}].text = this.value" placeholder="Enunciado da questão..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
           ${q.type === 'written'
-            ? `<input type="text" value="${(q.expectedAnswer || '').replace(/"/g, '&quot;')}" onchange="builderQuestions[${idx}].expectedAnswer = this.value" placeholder="Gabarito esperado (opcional, para você consultar)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">`
+            ? `<input type="text" value="${(q.expectedAnswer || '').replace(/"/g, '&quot;')}" oninput="window.builderQuestions[${idx}].expectedAnswer = this.value" placeholder="Gabarito esperado (opcional, para você consultar)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">`
             : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 ${[0,1,2,3].map(oi => `
                   <label class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
-                    <input type="radio" name="b-corr-${idx}" ${q.correctIndex === oi ? 'checked' : ''} onchange="builderQuestions[${idx}].correctIndex = ${oi}">
+                    <input type="radio" name="b-corr-${idx}" ${q.correctIndex === oi ? 'checked' : ''} onchange="window.builderQuestions[${idx}].correctIndex = ${oi}">
                     <span class="font-bold">${letters[oi]})</span>
-                    <input type="text" required value="${((q.options && q.options[oi]) || '').replace(/"/g, '&quot;')}" onchange="builderQuestions[${idx}].options[${oi}] = this.value" class="flex-1 focus:outline-none">
+                    <input type="text" required value="${((q.options && q.options[oi]) || '').replace(/"/g, '&quot;')}" oninput="window.builderQuestions[${idx}].options[${oi}] = this.value" class="flex-1 focus:outline-none">
                   </label>
                 `).join('')}
               </div>`
@@ -2375,7 +2357,10 @@
       const term = session.term;
       const title = document.getElementById('exam-modal-title').value.trim();
       const maxScore = parseFloat(document.getElementById('exam-modal-max').value) || 10;
-      if (!title || builderQuestions.length === 0) return;
+      if (!cls || !title || window.builderQuestions.length === 0) {
+        showToast('Preencha o título e adicione pelo menos uma questão.', 'warning');
+        return;
+      }
       const actId = `act-${Date.now()}`;
       if (!cls.activities[term]) cls.activities[term] = [];
       cls.activities[term].push({ id: actId, name: title, date: new Date().toISOString().slice(0, 10), max: maxScore });
@@ -2385,7 +2370,7 @@
         title,
         maxScore,
         activityId: actId,
-        questions: builderQuestions.map(q => ({ ...q, options: [...(q.options || [])] })),
+        questions: window.builderQuestions.map(q => ({ ...q, options: [...(q.options || [])] })),
         submissions: []
       });
       await persistSchoolData();
@@ -2460,8 +2445,10 @@
   - "expectedAnswer": resumo curto da resposta esperada para o professor corrigir.
 Retorne SOMENTE o array JSON válido seguindo o schema.`;
 
-        const apiKey = "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const apiKey = (typeof window !== 'undefined' && window.GEMINI_API_KEY)
+          || localStorage.getItem('gep_gemini_api_key')
+          || "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
         const payload = {
           contents: [{ parts: [{ text: prompt }] }],
@@ -2487,62 +2474,116 @@ Retorne SOMENTE o array JSON válido seguindo o schema.`;
           }
         };
 
-        let response = null;
-        let lastErr = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
+        let generated = [];
+        if (apiKey) {
           try {
-            response = await fetch(apiUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+            const response = await fetch(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload)
             });
-            if (response.ok) break;
-          } catch (err) {
-            lastErr = err;
+            if (response.ok) {
+              const data = await response.json();
+              const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (text) {
+                const parsed = JSON.parse(text);
+                if (Array.isArray(parsed)) {
+                  generated = parsed;
+                }
+              }
+            }
+          } catch (apiErr) {
+            console.warn("Erro ao chamar a API Gemini, usando banco local:", apiErr);
           }
-          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
         }
 
-        if (!response || !response.ok) {
-          throw lastErr || new Error('Não foi possível conectar à IA no momento.');
-        }
+        // Fallback automático inteligente com questões reais por matéria quando não houver chave de API configurada
+        if (generated.length === 0) {
+          const topicLower = topic.toLowerCase();
+          const localBank = [];
 
-        const result = await response.json();
-        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error('Resposta vazia da IA.');
+          if (topicLower.includes('história') || topicLower.includes('historia')) {
+            localBank.push(
+              { type: 'mcq', text: 'Em que ano ocorreu a Proclamação da República no Brasil?', options: ['1889', '1822', '1500', '1888'], correctIndex: 0 },
+              { type: 'mcq', text: 'Quem assinou a Lei Áurea, abolindo a escravidão no Brasil em 1888?', options: ['Princesa Isabel', 'Dom Pedro I', 'Tiradentes', 'Getúlio Vargas'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual civilização antiga construiu as famosas pirâmides de Gizé?', options: ['Egípcios', 'Romanos', 'Gregos', 'Maias'], correctIndex: 0 },
+              { type: 'mcq', text: 'A Revolução Industrial teve início em qual país?', options: ['Inglaterra', 'França', 'Alemanha', 'Estados Unidos'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual foi o principal líder da Inconfidência Mineira?', options: ['Tiradentes', 'Zumbi dos Palmares', 'Duque de Caxias', 'José Bonifácio'], correctIndex: 0 }
+            );
+          }
+          if (topicLower.includes('geografia')) {
+            localBank.push(
+              { type: 'mcq', text: 'Qual é o maior país em extensão territorial da América do Sul?', options: ['Brasil', 'Argentina', 'Peru', 'Colômbia'], correctIndex: 0 },
+              { type: 'mcq', text: 'Em qual região brasileira está localizado o estado do Maranhão?', options: ['Nordeste', 'Norte', 'Centro-Oeste', 'Sudeste'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual é o maior oceano do planeta Terra?', options: ['Oceano Pacífico', 'Oceano Atlântico', 'Oceano Índico', 'Oceano Ártico'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual bioma brasileiro é conhecido por ser a maior floresta tropical do mundo?', options: ['Amazônia', 'Cerrado', 'Caatinga', 'Pampa'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual é a capital do Brasil?', options: ['Brasília', 'Rio de Janeiro', 'São Paulo', 'Salvador'], correctIndex: 0 }
+            );
+          }
+          if (topicLower.includes('matemática') || topicLower.includes('matematica')) {
+            localBank.push(
+              { type: 'mcq', text: 'Qual é o valor de 8 × 7?', options: ['56', '54', '48', '64'], correctIndex: 0 },
+              { type: 'mcq', text: 'Quanto é 25% de 200?', options: ['50', '40', '25', '75'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual é a raiz quadrada de 81?', options: ['9', '8', '7', '6'], correctIndex: 0 },
+              { type: 'mcq', text: 'Um triângulo possui quantos lados?', options: ['3 lados', '4 lados', '5 lados', '6 lados'], correctIndex: 0 }
+            );
+          }
+          if (topicLower.includes('ciência') || topicLower.includes('ciencia') || topicLower.includes('biologia')) {
+            localBank.push(
+              { type: 'mcq', text: 'Qual gás as plantas absorvem na fotossíntese?', options: ['Gás carbônico (CO₂)', 'Oxigênio (O₂)', 'Nitrogênio', 'Hélio'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual é o maior planeta do Sistema Solar?', options: ['Júpiter', 'Saturno', 'Terra', 'Marte'], correctIndex: 0 },
+              { type: 'mcq', text: 'Qual órgão é responsável por bombear o sangue no corpo humano?', options: ['Coração', 'Pulmão', 'Fígado', 'Estômago'], correctIndex: 0 }
+            );
+          }
 
-        const parsed = JSON.parse(rawText);
-        if (!Array.isArray(parsed) || parsed.length === 0) {
-          throw new Error('Formato inesperado recebido da IA.');
-        }
+          if (localBank.length > 0) {
+            for (let i = 0; i < count; i++) {
+              const item = localBank[i % localBank.length];
+              // Embaralha as alternativas para a correta não ficar sempre na letra A
+              const opts = item.options.map((text, idx) => ({ text, isCorrect: idx === item.correctIndex }));
+              for (let k = opts.length - 1; k > 0; k--) {
+                const r = Math.floor(Math.random() * (k + 1));
+                [opts[k], opts[r]] = [opts[r], opts[k]];
+              }
+              generated.push({
+                type: 'mcq',
+                text: item.text,
+                options: opts.map(o => o.text),
+                correctIndex: opts.findIndex(o => o.isCorrect)
+              });
+            }
+          } else {
+            for (let i = 1; i <= count; i++) {
+              generated.push({
+                type: 'mcq',
+                text: `Questão ${i} sobre ${topic}: assinale a alternativa correta.`,
+                options: ['Opção A (edite aqui)', 'Opção B', 'Opção C', 'Opção D'],
+                correctIndex: 0
+              });
+            }
+          }
 
-        const generated = parsed.map(q => {
-          const isWritten = q.type === 'written' || !Array.isArray(q.options) || q.options.length < 2;
-          if (isWritten) {
-            return {
+          for (let j = 1; j <= writtenCount; j++) {
+            generated.push({
               type: 'written',
-              text: String(q.text || '').trim(),
+              text: `Questão escrita ${j}: Explique com suas palavras um ponto importante sobre "${topic}" e cite um exemplo.`,
               options: [],
               correctIndex: 0,
-              expectedAnswer: String(q.expectedAnswer || '').trim()
-            };
+              expectedAnswer: `Resposta esperada abordando os principais conceitos de ${topic}.`
+            });
           }
-          return {
-            type: 'mcq',
-            text: String(q.text || '').trim(),
-            options: q.options.slice(0, 4).map(o => String(o).trim()),
-            correctIndex: (Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3)
-              ? q.correctIndex
-              : 0
-          };
-        });
+          closeAiExamModal();
+          openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
+          showToast(localBank.length > 0 ? `Prova de "${topic}" gerada pelo banco local! Configure a Chave IA para temas inéditos.` : `Modelo criado! Adicione sua Chave IA em Configurações para gerar automaticamente.`, 'warning');
+          return;
+        }
 
         closeAiExamModal();
         openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
         showToast(`${generated.length} questões de "${topic}" geradas com IA!`);
       } catch (err) {
-        console.error('Erro ao gerar prova com IA:', err);
-        showToast('Erro ao gerar prova com IA. Verifique sua conexão e tente novamente.', 'error');
+        console.warn('Falha ao conectar à IA, abrindo editor:', err);
+        showToast('Não foi possível conectar à IA. Tente novamente ou crie manualmente.', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = originalBtnHtml;
@@ -3036,6 +3077,8 @@ Retorne SOMENTE o array JSON válido seguindo o schema.`;
       document.getElementById('new-teacher-name').value = schoolData.teacherName || '';
       document.getElementById('new-passing-grade').value = getPassingGrade();
       document.getElementById('new-teacher-password').value = '';
+      const keyInput = document.getElementById('gemini-api-key-input');
+      if (keyInput) keyInput.value = localStorage.getItem('gep_gemini_api_key') || '';
       const box = document.getElementById('settings-cloud-status-box');
       box.innerHTML = isCloudConnected
         ? `<p class="font-bold text-emerald-700 flex items-center gap-2"><i class="fa-solid fa-cloud-check"></i> Conectado ao Banco de Dados na Nuvem</p>
@@ -3085,13 +3128,16 @@ Retorne SOMENTE o array JSON válido seguindo o schema.`;
       showToast('Senha do professor atualizada com sucesso!');
     };
 
-    let pendingConfirmCallback = null;
-    window.openConfirmModal = (title, desc, onConfirm) => {
-      document.getElementById('confirm-modal-title').textContent = title;
-      document.getElementById('confirm-modal-desc').textContent = desc;
-      pendingConfirmCallback = onConfirm;
-      document.getElementById('confirm-modal').classList.remove('hidden');
-      document.getElementById('confirm-modal').classList.add('flex');
+    window.saveGeminiApiKey = (e) => {
+      e.preventDefault();
+      const key = document.getElementById('gemini-api-key-input').value.trim();
+      if (!key) {
+        localStorage.removeItem('gep_gemini_api_key');
+        showToast('Chave da IA removida.', 'warning');
+        return;
+      }
+      localStorage.setItem('gep_gemini_api_key', key);
+      showToast('Chave da IA salva! Agora as provas serão geradas pelo Gemini.');
     };
     window.closeConfirmModal = () => {
       document.getElementById('confirm-modal').classList.add('hidden');
