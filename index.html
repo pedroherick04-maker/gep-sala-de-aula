@@ -94,7 +94,7 @@
           <p id="cloud-badge-login" class="flex items-center gap-1.5 text-emerald-300 font-medium">
             <i class="fa-solid fa-cloud"></i> Sincronização em nuvem ativa
           </p>
-          <p>Ano Letivo 2026 • Média Institucional: <strong class="text-white">6,0</strong></p>
+          <p>Ano Letivo 2026 • Média Institucional: <strong id="login-passing-grade-text" class="text-white">7,0</strong></p>
         </div>
 
         <div class="absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-indigo-500/20"></div>
@@ -265,12 +265,10 @@
             <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
               <i class="fa-regular fa-calendar-check text-indigo-600 text-sm"></i>
               <label for="term-selector" class="text-xs font-semibold text-slate-500 hidden sm:inline">Período:</label>
-              <select id="term-selector" onchange="handleTermChange(this.value)" class="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer">
-                <option value="1">1º Bimestre</option>
-                <option value="2">2º Bimestre</option>
-                <option value="3">3º Bimestre</option>
-                <option value="4">4º Bimestre</option>
-              </select>
+              <select id="term-selector" onchange="handleTermChange(this.value)" class="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer"></select>
+              <button id="btn-add-term" onclick="openNewTermModal()" title="Adicionar novo bimestre/período" class="hidden ml-0.5 w-6 h-6 rounded bg-white hover:bg-indigo-600 hover:text-white text-indigo-600 border border-slate-300 items-center justify-center text-xs transition-colors">
+                <i class="fa-solid fa-plus"></i>
+              </button>
             </div>
           </div>
 
@@ -399,8 +397,8 @@
               <p class="text-xs text-slate-500">As notas digitadas são sincronizadas automaticamente na nuvem e ficam visíveis imediatamente no portal do aluno.</p>
             </div>
             <div class="flex items-center gap-3 text-xs font-semibold">
-              <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Aprovado (≥ 6,0)</span>
-              <span class="flex items-center gap-1.5 text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Recuperação (< 6,0)</span>
+              <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> <span id="legend-approved">Aprovado (≥ 7,0)</span></span>
+              <span class="flex items-center gap-1.5 text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> <span id="legend-recovery">Recuperação (< 7,0)</span></span>
             </div>
           </div>
 
@@ -581,7 +579,7 @@
           </div>
           <div class="mt-4">
             <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1.5">
-              <span>Meta (6,0)</span>
+              <span id="student-meta-label">Meta (7,0)</span>
               <span id="student-progress-pct">0%</span>
             </div>
             <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
@@ -662,11 +660,19 @@
         <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-base font-bold text-slate-800">Notas por Atividade Avaliativa</h3>
-            <p class="text-xs text-slate-500">Acompanhe detalhadamente cada avaliação aplicada no bimestre.</p>
+            <p class="text-xs text-slate-500">Acompanhe detalhadamente cada avaliação aplicada no bimestre e a nota de recuperação.</p>
           </div>
           <span class="text-xs text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full font-semibold border border-emerald-200">
             <i class="fa-solid fa-rotate mr-1"></i> Atualizado em tempo real
           </span>
+        </div>
+
+        <div id="student-recovery-box" class="hidden mx-5 mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-amber-900 flex items-center gap-2">
+            <i class="fa-solid fa-rotate-right text-amber-600"></i>
+            <span>Nota de Recuperação registrada neste período:</span>
+          </span>
+          <span id="student-recovery-value" class="text-sm font-extrabold text-amber-800">-</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -779,7 +785,7 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Quantidade de Questões</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Questões Objetivas (A-D)</label>
             <select id="ai-exam-count" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600">
               <option value="5">5 Questões</option>
               <option value="10" selected>10 Questões</option>
@@ -789,9 +795,19 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nota Máxima</label>
-            <input type="number" id="ai-exam-max" required step="0.5" min="1" max="100" value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Questões Escritas (Abertas)</label>
+            <select id="ai-exam-written-count" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="0">Nenhuma (0)</option>
+              <option value="1">1 Questão</option>
+              <option value="2" selected>2 Questões</option>
+              <option value="3">3 Questões</option>
+              <option value="5">5 Questões</option>
+            </select>
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nota Máxima</label>
+          <input type="number" id="ai-exam-max" required step="0.5" min="1" max="100" value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nível de Dificuldade</label>
@@ -1012,26 +1028,26 @@
   </div>
 
   <!-- Modal: Compartilhar Acesso com o Estudante -->
-  <div id="share-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+  <!-- Modal: Adicionar Novo Bimestre / Período -->
+  <div id="new-term-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-      <div class="px-6 py-4 bg-indigo-700 text-white flex items-center justify-between">
+      <div class="px-6 py-4 bg-blue-950 text-white flex items-center justify-between">
         <h3 class="font-bold text-base flex items-center gap-2">
-          <i class="fa-solid fa-share-nodes"></i>
-          <span>Enviar Acesso ao Estudante</span>
+          <i class="fa-regular fa-calendar-plus"></i>
+          <span>Adicionar Novo Bimestre / Período</span>
         </h3>
-        <button onclick="closeShareStudentModal()" class="text-indigo-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="closeNewTermModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-500">Copie a mensagem pronta abaixo e envie pelo WhatsApp ou Google Sala de Aula para o estudante acessar seu boletim e provas:</p>
-        <textarea id="share-message-box" rows="5" readonly class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none"></textarea>
-        <div class="flex justify-end gap-2">
-          <button onclick="closeShareStudentModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm">Fechar</button>
-          <button onclick="copyShareMessage()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center gap-2">
-            <i class="fa-regular fa-copy"></i>
-            <span>Copiar Instruções</span>
-          </button>
+      <form onsubmit="saveNewTerm(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nome do Período *</label>
+          <input type="text" id="new-term-label" required placeholder="Ex: 5º Bimestre, Recuperação Final..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
         </div>
-      </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeNewTermModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Criar Período</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1078,6 +1094,15 @@
           <div class="flex gap-2">
             <input type="text" id="new-teacher-name" required placeholder="Ex: Prof. Pedro Herick" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold">
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs">Salvar Nome</button>
+          </div>
+        </form>
+
+        <!-- Alterar Média para Aprovação -->
+        <form onsubmit="updatePassingGrade(event)" class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2.5">
+          <label for="new-passing-grade" class="block text-xs font-bold text-emerald-900 uppercase">Média Mínima para Aprovação (Ex: 6 ou 7)</label>
+          <div class="flex gap-2">
+            <input type="number" id="new-passing-grade" step="0.5" min="1" max="10" required value="7" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-bold text-slate-800">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Salvar Média</button>
           </div>
         </form>
 
@@ -1233,11 +1258,20 @@
     let lastCloudError = '';
     let isSavingNow = false;
 
+    const DEFAULT_TERMS = [
+      { id: '1', label: '1º Bimestre' },
+      { id: '2', label: '2º Bimestre' },
+      { id: '3', label: '3º Bimestre' },
+      { id: '4', label: '4º Bimestre' }
+    ];
+
     // Estado inicial padrão caso o banco esteja realmente vazio na primeira vez
     let schoolData = {
       updatedAt: 0,
       teacherName: 'Prof. Pedro Herick',
       teacherPassword: '',
+      passingGrade: 7.0,
+      terms: DEFAULT_TERMS.map(t => ({ ...t })),
       activeClassId: 'turma-1a',
       classes: [
         {
@@ -1247,11 +1281,26 @@
           students: [],
           activities: { '1': [], '2': [], '3': [], '4': [] },
           grades: { '1': {}, '2': {}, '3': {}, '4': {} },
+          recovery: { '1': {}, '2': {}, '3': {}, '4': {} },
           attendance: { '1': [], '2': [], '3': [], '4': [] },
           exams: { '1': [], '2': [], '3': [], '4': [] }
         }
       ]
     };
+
+    function getPassingGrade() {
+      const val = Number(schoolData.passingGrade);
+      return !isNaN(val) && val > 0 ? val : 7.0;
+    }
+
+    function getTermsList() {
+      return Array.isArray(schoolData.terms) && schoolData.terms.length > 0 ? schoolData.terms : DEFAULT_TERMS;
+    }
+
+    function getTermLabel(termId) {
+      const found = getTermsList().find(t => String(t.id) === String(termId));
+      return found ? found.label : `${termId}º Bimestre`;
+    }
 
     // Estado da sessão do usuário atual
     let session = {
@@ -1300,17 +1349,22 @@
       data.updatedAt = Number(data.updatedAt) || Date.now();
       data.teacherName = data.teacherName || 'Prof. Pedro Herick';
       data.teacherPassword = data.teacherPassword || '';
+      data.passingGrade = (data.passingGrade !== undefined && !isNaN(Number(data.passingGrade))) ? Number(data.passingGrade) : 7.0;
+      data.terms = Array.isArray(data.terms) && data.terms.length > 0 ? data.terms : DEFAULT_TERMS.map(t => ({ ...t }));
       data.activeClassId = data.activeClassId || data.classes[0].id;
+      const termIds = data.terms.map(t => String(t.id));
       data.classes.forEach(cls => {
         cls.calcMode = cls.calcMode || 'proportional';
         cls.students = Array.isArray(cls.students) ? cls.students : [];
-        cls.activities = cls.activities || { '1': [], '2': [], '3': [], '4': [] };
-        cls.grades = cls.grades || { '1': {}, '2': {}, '3': {}, '4': {} };
-        cls.attendance = cls.attendance || { '1': [], '2': [], '3': [], '4': [] };
-        cls.exams = cls.exams || { '1': [], '2': [], '3': [], '4': [] };
-        ['1', '2', '3', '4'].forEach(t => {
+        cls.activities = cls.activities || {};
+        cls.grades = cls.grades || {};
+        cls.recovery = cls.recovery || {};
+        cls.attendance = cls.attendance || {};
+        cls.exams = cls.exams || {};
+        termIds.forEach(t => {
           if (!Array.isArray(cls.activities[t])) cls.activities[t] = [];
           if (!cls.grades[t]) cls.grades[t] = {};
+          if (!cls.recovery[t]) cls.recovery[t] = {};
           if (!Array.isArray(cls.attendance[t])) cls.attendance[t] = [];
           if (!Array.isArray(cls.exams[t])) cls.exams[t] = [];
         });
@@ -1553,1029 +1607,7 @@
     }
 
     // =====================================================================
-    // LOGIN & NAVEGAÇÃO DE PERFIL
-    // =====================================================================
-    window.switchLoginTab = (tab) => {
-      const btnStu = document.getElementById('tab-btn-student');
-      const btnTea = document.getElementById('tab-btn-teacher');
-      const formStu = document.getElementById('login-form-student');
-      const formTea = document.getElementById('login-form-teacher');
-
-      if (tab === 'student') {
-        btnStu.className = 'py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-blue-900 shadow-xs';
-        btnTea.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-        formStu.classList.remove('hidden');
-        formTea.classList.add('hidden');
-      } else {
-        btnTea.className = 'py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-white text-blue-900 shadow-xs';
-        btnStu.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-        formTea.classList.remove('hidden');
-        formStu.classList.add('hidden');
-      }
-    };
-
-    window.handleStudentLogin = (e) => {
-      e.preventDefault();
-      const regInput = document.getElementById('input-student-reg').value.trim();
-      const errBox = document.getElementById('student-login-error');
-
-      let foundStudent = null;
-      let foundClass = null;
-      for (const cls of schoolData.classes) {
-        const stu = (cls.students || []).find(s => String(s.reg).trim().toLowerCase() === regInput.toLowerCase());
-        if (stu) {
-          foundStudent = stu;
-          foundClass = cls;
-          break;
-        }
-      }
-
-      if (!foundStudent) {
-        errBox.classList.remove('hidden');
-        document.getElementById('student-login-error-text').textContent = 'Matrícula não encontrada. Confira o número com seu professor.';
-        return;
-      }
-
-      errBox.classList.add('hidden');
-      session.role = 'student';
-      session.studentId = foundStudent.id;
-      session.classId = foundClass.id;
-      session.studentMainTab = 'grades';
-      session.takingExamId = null;
-
-      enterMainApp();
-    };
-
-    window.handleTeacherLogin = (e) => {
-      e.preventDefault();
-      const passInput = document.getElementById('input-teacher-pass').value;
-      const errBox = document.getElementById('teacher-login-error');
-      const validPass = schoolData.teacherPassword || 'gep2026';
-
-      if (passInput !== validPass && passInput !== 'gep2026') {
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      errBox.classList.add('hidden');
-      session.role = 'teacher';
-      session.classId = schoolData.activeClassId || schoolData.classes[0].id;
-      session.teacherMainTab = 'grades';
-
-      enterMainApp();
-    };
-
-    function enterMainApp() {
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('main-app').classList.remove('hidden');
-      document.getElementById('main-app').classList.add('flex');
-
-      const teacherView = document.getElementById('teacher-view');
-      const studentView = document.getElementById('student-view');
-      const classSelectorWrapper = document.getElementById('teacher-class-selector-wrapper');
-      const btnSettings = document.getElementById('btn-cloud-settings');
-      const btnTools = document.getElementById('btn-classroom-tools');
-      const userBadge = document.getElementById('active-user-badge');
-
-      if (session.role === 'teacher') {
-        teacherView.classList.remove('hidden');
-        studentView.classList.add('hidden');
-        classSelectorWrapper.classList.remove('hidden');
-        classSelectorWrapper.classList.add('flex');
-        btnSettings.classList.remove('hidden');
-        btnSettings.classList.add('inline-flex');
-        btnTools.classList.remove('hidden');
-        btnTools.classList.add('inline-flex');
-        userBadge.innerHTML = `
-          <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-900 font-bold text-xs border border-blue-200 flex items-center gap-1.5">
-            <i class="fa-solid fa-chalkboard-user"></i>
-            <span>${schoolData.teacherName || 'Professor'}</span>
-          </span>
-        `;
-      } else {
-        teacherView.classList.add('hidden');
-        studentView.classList.remove('hidden');
-        classSelectorWrapper.classList.add('hidden');
-        classSelectorWrapper.classList.remove('flex');
-        btnSettings.classList.add('hidden');
-        btnSettings.classList.remove('inline-flex');
-        btnTools.classList.add('hidden');
-        btnTools.classList.remove('inline-flex');
-
-        const cls = getActiveClass();
-        const stu = cls?.students?.find(s => s.id === session.studentId);
-        userBadge.innerHTML = `
-          <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 font-bold text-xs border border-indigo-200 flex items-center gap-1.5">
-            <i class="fa-solid fa-user-graduate"></i>
-            <span>${stu ? stu.name : 'Estudante'}</span>
-          </span>
-        `;
-      }
-
-      renderCurrentView();
-    }
-
-    window.logout = () => {
-      session.role = null;
-      session.studentId = null;
-      session.takingExamId = null;
-      document.getElementById('main-app').classList.add('hidden');
-      document.getElementById('main-app').classList.remove('flex');
-      document.getElementById('login-screen').classList.remove('hidden');
-      document.getElementById('input-teacher-pass').value = '';
-    };
-
-    function getActiveClass() {
-      return schoolData.classes.find(c => c.id === session.classId) || schoolData.classes[0];
-    }
-
-    function renderCurrentView() {
-      document.getElementById('term-selector').value = session.term;
-      if (session.role === 'teacher') {
-        renderClassSelector();
-        renderTeacherDashboard();
-      } else if (session.role === 'student') {
-        renderStudentPortal();
-      }
-    }
-
-    // =====================================================================
-    // CONTROLES DE TURMA E BIMESTRE
-    // =====================================================================
-    function renderClassSelector() {
-      const sel = document.getElementById('class-selector');
-      sel.innerHTML = schoolData.classes.map(c =>
-        `<option value="${c.id}" ${c.id === session.classId ? 'selected' : ''}>${c.name}</option>`
-      ).join('');
-    }
-
-    window.handleClassChange = (classId) => {
-      session.classId = classId;
-      schoolData.activeClassId = classId;
-      persistSchoolData();
-      renderCurrentView();
-    };
-
-    window.handleTermChange = (term) => {
-      session.term = term;
-      session.takingExamId = null;
-      renderCurrentView();
-    };
-
-    window.openNewClassModal = () => {
-      document.getElementById('new-class-name').value = '';
-      document.getElementById('new-class-modal').classList.remove('hidden');
-      document.getElementById('new-class-modal').classList.add('flex');
-    };
-    window.closeNewClassModal = () => {
-      document.getElementById('new-class-modal').classList.add('hidden');
-      document.getElementById('new-class-modal').classList.remove('flex');
-    };
-    window.saveNewClass = async (e) => {
-      e.preventDefault();
-      const name = document.getElementById('new-class-name').value.trim();
-      if (!name) return;
-      const newId = 'turma-' + Date.now();
-      schoolData.classes.push({
-        id: newId,
-        name,
-        calcMode: 'proportional',
-        students: [],
-        activities: { '1': [], '2': [], '3': [], '4': [] },
-        grades: { '1': {}, '2': {}, '3': {}, '4': {} },
-        attendance: { '1': [], '2': [], '3': [], '4': [] },
-        exams: { '1': [], '2': [], '3': [], '4': [] }
-      });
-      session.classId = newId;
-      schoolData.activeClassId = newId;
-      closeNewClassModal();
-      await persistSchoolData();
-      renderCurrentView();
-      showToast('Nova turma/matéria criada e salva!');
-    };
-
-    window.openEditClassModal = () => {
-      const cls = getActiveClass();
-      if (!cls) return;
-      document.getElementById('edit-class-name-input').value = cls.name;
-      document.getElementById('edit-class-modal').classList.remove('hidden');
-      document.getElementById('edit-class-modal').classList.add('flex');
-    };
-    window.closeEditClassModal = () => {
-      document.getElementById('edit-class-modal').classList.add('hidden');
-      document.getElementById('edit-class-modal').classList.remove('flex');
-    };
-    window.saveEditedClassName = async (e) => {
-      e.preventDefault();
-      const cls = getActiveClass();
-      const newName = document.getElementById('edit-class-name-input').value.trim();
-      if (!cls || !newName) return;
-      cls.name = newName;
-      closeEditClassModal();
-      await persistSchoolData();
-      renderCurrentView();
-      showToast('Nome da turma/matéria atualizado!');
-    };
-
-    window.confirmDeleteActiveClass = () => {
-      if (schoolData.classes.length <= 1) {
-        showToast('É necessário manter pelo menos uma turma cadastrada.', 'warning');
-        return;
-      }
-      const cls = getActiveClass();
-      openConfirmModal(
-        'Apagar Turma / Matéria',
-        `Tem certeza que deseja excluir "${cls.name}" e todos os dados vinculados a ela?`,
-        async () => {
-          schoolData.classes = schoolData.classes.filter(c => c.id !== cls.id);
-          session.classId = schoolData.classes[0].id;
-          schoolData.activeClassId = session.classId;
-          await persistSchoolData();
-          renderCurrentView();
-          showToast('Turma/matéria excluída.');
-        }
-      );
-    };
-
-    // =====================================================================
-    // CÁLCULO DE MÉDIAS E FREQUÊNCIA
-    // =====================================================================
-    function computeStudentAverage(cls, term, studentId) {
-      const activities = cls.activities[term] || [];
-      const stuGrades = (cls.grades[term] && cls.grades[term][studentId]) || {};
-      if (activities.length === 0) return null;
-
-      let totalObtained = 0;
-      let totalMax = 0;
-      let count = 0;
-
-      for (const act of activities) {
-        const val = stuGrades[act.id];
-        if (val !== undefined && val !== null && val !== '' && !isNaN(Number(val))) {
-          totalObtained += Number(val);
-          totalMax += Number(act.max) || 10;
-          count++;
-        }
-      }
-
-      if (count === 0) return null;
-      const mode = cls.calcMode || 'proportional';
-      if (mode === 'sum') return totalObtained;
-      if (mode === 'arithmetic') return totalObtained / count;
-      return totalMax > 0 ? (totalObtained / totalMax) * 10 : 0;
-    }
-
-    function computeStudentAttendanceStats(cls, term, studentId) {
-      const sessions = cls.attendance[term] || [];
-      let present = 0;
-      let absent = 0;
-      let justified = 0;
-
-      for (const s of sessions) {
-        const status = s.records ? s.records[studentId] : null;
-        if (status === 'P') present++;
-        else if (status === 'F') absent++;
-        else if (status === 'J') justified++;
-      }
-
-      const totalRecorded = present + absent + justified;
-      const validPresent = present + justified;
-      const pct = totalRecorded > 0 ? (validPresent / totalRecorded) * 100 : null;
-      return { present, absent, justified, totalRecorded, pct };
-    }
-
-    // =====================================================================
-    // PAINEL DO PROFESSOR: RENDERIZAÇÃO E AÇÕES
-    // =====================================================================
-    window.switchTeacherMainTab = (tab) => {
-      session.teacherMainTab = tab;
-      ['grades', 'attendance', 'exams'].forEach(t => {
-        const btn = document.getElementById(`teacher-tab-btn-${t}`);
-        const view = document.getElementById(`teacher-subview-${t}`);
-        if (t === tab) {
-          btn.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 bg-blue-950 text-white shadow-xs';
-          view.classList.remove('hidden');
-        } else {
-          btn.className = 'flex-1 min-w-[160px] py-2.5 px-4 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
-          view.classList.add('hidden');
-        }
-      });
-      renderTeacherDashboard();
-    };
-
-    function renderTeacherDashboard() {
-      const cls = getActiveClass();
-      if (!cls) return;
-      const term = session.term;
-      const students = cls.students || [];
-      const activities = cls.activities[term] || [];
-      const attSessions = cls.attendance[term] || [];
-      const exams = cls.exams[term] || [];
-
-      document.getElementById('stat-total-students').textContent = students.length;
-
-      let avgSum = 0;
-      let avgCount = 0;
-      let approvedCount = 0;
-      students.forEach(s => {
-        const avg = computeStudentAverage(cls, term, s.id);
-        if (avg !== null) {
-          avgSum += avg;
-          avgCount++;
-          if (avg >= PASSING_GRADE) approvedCount++;
-        }
-      });
-
-      document.getElementById('stat-class-avg').textContent = avgCount > 0 ? (avgSum / avgCount).toFixed(1).replace('.', ',') : '-';
-      document.getElementById('stat-approval-summary').textContent = avgCount > 0
-        ? `${approvedCount} de ${avgCount} na média (≥ 6,0)`
-        : 'Média institucional: 6,0';
-
-      let attSum = 0;
-      let attCount = 0;
-      students.forEach(s => {
-        const st = computeStudentAttendanceStats(cls, term, s.id);
-        if (st.pct !== null) {
-          attSum += st.pct;
-          attCount++;
-        }
-      });
-      document.getElementById('stat-class-attendance').textContent = attCount > 0 ? `${Math.round(attSum / attCount)}%` : '-';
-      document.getElementById('stat-attendance-days').textContent = `${attSessions.length} aula(s) registrada(s)`;
-
-      document.getElementById('stat-total-activities').textContent = activities.length + exams.length;
-      document.getElementById('stat-term-ref').textContent = `No ${term}º Bimestre`;
-
-      document.getElementById('calc-mode-select').value = cls.calcMode || 'proportional';
-
-      if (session.teacherMainTab === 'grades') {
-        renderActivitiesBar();
-        renderTeacherGradebook();
-      } else if (session.teacherMainTab === 'attendance') {
-        renderAttendanceSection();
-      } else if (session.teacherMainTab === 'exams') {
-        renderTeacherExamsList();
-      }
-    }
-
-    window.handleCalcModeChange = async (mode) => {
-      const cls = getActiveClass();
-      if (!cls) return;
-      cls.calcMode = mode;
-      await persistSchoolData();
-      renderTeacherDashboard();
-    };
-
-    function renderActivitiesBar() {
-      const cls = getActiveClass();
-      const activities = cls.activities[session.term] || [];
-      const bar = document.getElementById('activities-bar');
-
-      if (activities.length === 0) {
-        bar.innerHTML = `<p class="text-xs text-slate-400 italic">Nenhuma atividade cadastrada neste bimestre. Clique em <strong>+ Nova Atividade</strong> para começar.</p>`;
-        return;
-      }
-
-      bar.innerHTML = activities.map(act => `
-        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-          <div>
-            <span class="font-bold text-slate-800">${act.name}</span>
-            <span class="text-slate-400 ml-1">(Máx: ${act.max})</span>
-          </div>
-          <button onclick="openActivityModal('${act.id}')" title="Editar atividade" class="text-slate-500 hover:text-indigo-600 ml-1">
-            <i class="fa-solid fa-pen"></i>
-          </button>
-          <button onclick="confirmDeleteActivity('${act.id}')" title="Excluir atividade" class="text-slate-400 hover:text-red-600">
-            <i class="fa-solid fa-trash"></i>
-          </button>
-        </div>
-      `).join('');
-    }
-
-    window.renderTeacherGradebook = () => {
-      const cls = getActiveClass();
-      const term = session.term;
-      const activities = cls.activities[term] || [];
-      const query = (document.getElementById('student-search').value || '').trim().toLowerCase();
-      const students = (cls.students || []).filter(s =>
-        s.name.toLowerCase().includes(query) || String(s.reg).toLowerCase().includes(query)
-      );
-
-      const thead = document.getElementById('gradebook-thead');
-      const tbody = document.getElementById('gradebook-tbody');
-
-      thead.innerHTML = `
-        <tr>
-          <th class="py-3.5 px-4 font-bold w-28">Matrícula</th>
-          <th class="py-3.5 px-4 font-bold min-w-[220px]">Estudante</th>
-          ${activities.map(act => `
-            <th class="py-3.5 px-3 font-bold text-center min-w-[115px]">
-              <div class="truncate max-w-[120px] mx-auto" title="${act.name}">${act.name}</div>
-              <div class="text-[10px] font-normal text-slate-400">Máx: ${act.max}</div>
-            </th>
-          `).join('')}
-          <th class="py-3.5 px-4 font-bold text-center w-28 bg-slate-200/60">Média</th>
-          <th class="py-3.5 px-4 font-bold text-center w-32">Situação</th>
-        </tr>
-      `;
-
-      if (students.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="${4 + activities.length}" class="py-8 text-center text-slate-400 text-xs">
-              Nenhum estudante matriculado ainda. Clique em <strong>Cadastrar Aluno</strong> para adicionar.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = students.map(stu => {
-        const stuGrades = (cls.grades[term] && cls.grades[term][stu.id]) || {};
-        const avg = computeStudentAverage(cls, term, stu.id);
-        const avgText = avg !== null ? avg.toFixed(1).replace('.', ',') : '-';
-        const statusHtml = avg === null
-          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Sem notas</span>`
-          : avg >= PASSING_GRADE
-            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aprovado</span>`
-            : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Recuperação</span>`;
-
-        return `
-          <tr class="hover:bg-slate-50/80 transition-colors">
-            <td class="py-3 px-4 font-mono text-xs font-bold text-slate-600">${stu.reg}</td>
-            <td class="py-3 px-4">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-slate-800">${stu.name}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="openEditStudentModal('${stu.id}')" title="Editar nome ou matrícula" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-800 flex items-center justify-center text-xs transition-colors">
-                    <i class="fa-solid fa-pen"></i>
-                  </button>
-                  <button onclick="openShareStudentModal('${stu.id}')" title="Enviar matrícula e link ao aluno" class="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs transition-colors">
-                    <i class="fa-solid fa-share-nodes"></i>
-                  </button>
-                  <button onclick="confirmDeleteStudent('${stu.id}')" title="Remover aluno" class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center text-xs transition-colors">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </div>
-              </div>
-            </td>
-            ${activities.map(act => {
-              const val = stuGrades[act.id] !== undefined && stuGrades[act.id] !== null ? stuGrades[act.id] : '';
-              return `
-                <td class="py-2.5 px-3 text-center">
-                  <input 
-                    type="number" 
-                    step="0.1" 
-                    min="0" 
-                    max="${act.max}" 
-                    value="${val}" 
-                    placeholder="-"
-                    onchange="updateStudentGrade('${stu.id}', '${act.id}', this.value, ${act.max})"
-                    class="w-20 text-center py-1.5 px-2 rounded-lg border border-slate-300 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white"
-                  >
-                </td>
-              `;
-            }).join('')}
-            <td class="py-3 px-4 text-center font-extrabold text-base bg-slate-50 ${avg !== null ? (avg >= PASSING_GRADE ? 'text-emerald-700' : 'text-amber-700') : 'text-slate-400'}">
-              ${avgText}
-            </td>
-            <td class="py-3 px-4 text-center">${statusHtml}</td>
-          </tr>
-        `;
-      }).join('');
-    };
-
-    window.updateStudentGrade = async (studentId, activityId, rawValue, maxScore) => {
-      const cls = getActiveClass();
-      const term = session.term;
-      if (!cls.grades[term]) cls.grades[term] = {};
-      if (!cls.grades[term][studentId]) cls.grades[term][studentId] = {};
-
-      if (rawValue === '' || rawValue === null) {
-        delete cls.grades[term][studentId][activityId];
-      } else {
-        let num = parseFloat(rawValue);
-        if (isNaN(num)) return;
-        if (num < 0) num = 0;
-        if (num > maxScore) num = maxScore;
-        cls.grades[term][studentId][activityId] = num;
-      }
-
-      await persistSchoolData();
-      renderTeacherDashboard();
-    };
-
-    // Modais de Atividade
-    window.openActivityModal = (activityId = null) => {
-      const cls = getActiveClass();
-      const activities = cls.activities[session.term] || [];
-      const modal = document.getElementById('activity-modal');
-
-      if (activityId) {
-        const act = activities.find(a => a.id === activityId);
-        if (!act) return;
-        document.getElementById('activity-modal-title').innerHTML = '<i class="fa-solid fa-pen"></i><span>Editar Atividade</span>';
-        document.getElementById('activity-id').value = act.id;
-        document.getElementById('activity-name').value = act.name;
-        document.getElementById('activity-date').value = act.date || new Date().toISOString().slice(0, 10);
-        document.getElementById('activity-max').value = act.max;
-      } else {
-        document.getElementById('activity-modal-title').innerHTML = '<i class="fa-solid fa-clipboard-list"></i><span>Nova Atividade Avaliativa</span>';
-        document.getElementById('activity-id').value = '';
-        document.getElementById('activity-name').value = '';
-        document.getElementById('activity-date').value = new Date().toISOString().slice(0, 10);
-        document.getElementById('activity-max').value = '10';
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
-
-    window.closeActivityModal = () => {
-      document.getElementById('activity-modal').classList.add('hidden');
-      document.getElementById('activity-modal').classList.remove('flex');
-    };
-
-    window.saveActivity = async (e) => {
-      e.preventDefault();
-      const cls = getActiveClass();
-      const term = session.term;
-      const id = document.getElementById('activity-id').value;
-      const name = document.getElementById('activity-name').value.trim();
-      const date = document.getElementById('activity-date').value;
-      const max = parseFloat(document.getElementById('activity-max').value) || 10;
-
-      if (!name) return;
-      if (!cls.activities[term]) cls.activities[term] = [];
-
-      if (id) {
-        const act = cls.activities[term].find(a => a.id === id);
-        if (act) {
-          act.name = name;
-          act.date = date;
-          act.max = max;
-        }
-      } else {
-        cls.activities[term].push({
-          id: 'act-' + Date.now(),
-          name,
-          date,
-          max
-        });
-      }
-
-      closeActivityModal();
-      await persistSchoolData();
-      renderTeacherDashboard();
-      showToast('Atividade salva com sucesso!');
-    };
-
-    window.confirmDeleteActivity = (activityId) => {
-      openConfirmModal(
-        'Excluir Atividade',
-        'Deseja remover esta coluna de avaliação e as notas lançadas nela?',
-        async () => {
-          const cls = getActiveClass();
-          const term = session.term;
-          cls.activities[term] = (cls.activities[term] || []).filter(a => a.id !== activityId);
-          await persistSchoolData();
-          renderTeacherDashboard();
-          showToast('Atividade removida.');
-        }
-      );
-    };
-
-    // Modais de Estudante (Criar / Editar / Compartilhar / Excluir)
-    window.openStudentModal = () => {
-      document.getElementById('new-student-name').value = '';
-      generateUniqueRegInput();
-      document.getElementById('student-modal').classList.remove('hidden');
-      document.getElementById('student-modal').classList.add('flex');
-    };
-    window.closeStudentModal = () => {
-      document.getElementById('student-modal').classList.add('hidden');
-      document.getElementById('student-modal').classList.remove('flex');
-    };
-    window.generateUniqueRegInput = () => {
-      const existingRegs = new Set();
-      schoolData.classes.forEach(c => (c.students || []).forEach(s => existingRegs.add(String(s.reg))));
-      let num = 2026001;
-      while (existingRegs.has(String(num))) num++;
-      document.getElementById('new-student-reg').value = String(num);
-    };
-    window.saveNewStudent = async (e) => {
-      e.preventDefault();
-      const cls = getActiveClass();
-      const name = document.getElementById('new-student-name').value.trim();
-      const reg = document.getElementById('new-student-reg').value.trim();
-      if (!name || !reg) return;
-
-      const duplicate = schoolData.classes.some(c =>
-        (c.students || []).some(s => String(s.reg).trim().toLowerCase() === reg.toLowerCase())
-      );
-      if (duplicate) {
-        showToast('Essa matrícula já está em uso por outro aluno.', 'error');
-        return;
-      }
-
-      cls.students.push({
-        id: 'stu-' + Date.now(),
-        name,
-        reg
-      });
-
-      closeStudentModal();
-      await persistSchoolData();
-      renderTeacherDashboard();
-      showToast('Estudante matriculado e salvo!');
-    };
-
-    window.openEditStudentModal = (studentId) => {
-      const cls = getActiveClass();
-      const stu = (cls.students || []).find(s => s.id === studentId);
-      if (!stu) return;
-      document.getElementById('edit-student-id').value = stu.id;
-      document.getElementById('edit-student-name').value = stu.name;
-      document.getElementById('edit-student-reg').value = stu.reg;
-      document.getElementById('edit-student-modal').classList.remove('hidden');
-      document.getElementById('edit-student-modal').classList.add('flex');
-    };
-    window.closeEditStudentModal = () => {
-      document.getElementById('edit-student-modal').classList.add('hidden');
-      document.getElementById('edit-student-modal').classList.remove('flex');
-    };
-    window.saveEditedStudent = async (e) => {
-      e.preventDefault();
-      const cls = getActiveClass();
-      const id = document.getElementById('edit-student-id').value;
-      const newName = document.getElementById('edit-student-name').value.trim();
-      const newReg = document.getElementById('edit-student-reg').value.trim();
-      if (!newName || !newReg) return;
-
-      const duplicate = schoolData.classes.some(c =>
-        (c.students || []).some(s => s.id !== id && String(s.reg).trim().toLowerCase() === newReg.toLowerCase())
-      );
-      if (duplicate) {
-        showToast('Já existe outro aluno com essa matrícula.', 'error');
-        return;
-      }
-
-      const stu = (cls.students || []).find(s => s.id === id);
-      if (stu) {
-        stu.name = newName;
-        stu.reg = newReg;
-      }
-
-      closeEditStudentModal();
-      await persistSchoolData();
-      renderTeacherDashboard();
-      showToast('Dados do estudante atualizados!');
-    };
-
-    window.confirmDeleteStudent = (studentId) => {
-      const cls = getActiveClass();
-      const stu = (cls.students || []).find(s => s.id === studentId);
-      openConfirmModal(
-        'Remover Estudante',
-        `Deseja remover "${stu ? stu.name : 'este aluno'}" desta turma?`,
-        async () => {
-          cls.students = (cls.students || []).filter(s => s.id !== studentId);
-          await persistSchoolData();
-          renderTeacherDashboard();
-          showToast('Estudante removido.');
-        }
-      );
-    };
-
-    window.openShareStudentModal = (studentId) => {
-      const cls = getActiveClass();
-      const stu = (cls.students || []).find(s => s.id === studentId);
-      if (!stu) return;
-      const baseUrl = window.location.origin + window.location.pathname;
-      const link = `${baseUrl}?matricula=${encodeURIComponent(stu.reg)}`;
-      const msg = `Olá, ${stu.name}! 👋\nAcesse seu boletim, frequência e provas online no *GEP - Sala de Aula*:\n🔗 Link: ${link}\n🪪 Sua Matrícula: *${stu.reg}*\nBasta clicar em "Sou Estudante" e digitar sua matrícula.`;
-      document.getElementById('share-message-box').value = msg;
-      document.getElementById('share-student-modal').classList.remove('hidden');
-      document.getElementById('share-student-modal').classList.add('flex');
-    };
-    window.closeShareStudentModal = () => {
-      document.getElementById('share-student-modal').classList.add('hidden');
-      document.getElementById('share-student-modal').classList.remove('flex');
-    };
-    window.copyShareMessage = () => {
-      const box = document.getElementById('share-message-box');
-      box.select();
-      document.execCommand('copy');
-      showToast('Instruções copiadas para a área de transferência!');
-    };
-
-    // =====================================================================
-    // FREQUÊNCIA / CHAMADA DO PROFESSOR
-    // =====================================================================
-    function renderAttendanceSection() {
-      const cls = getActiveClass();
-      const term = session.term;
-      const sessions = cls.attendance[term] || [];
-      const dateInput = document.getElementById('attendance-date-input');
-      const topicInput = document.getElementById('attendance-topic-input');
-      const deleteBtn = document.getElementById('btn-delete-attendance-day');
-
-      dateInput.value = session.selectedAttendanceDate;
-      const currentDay = sessions.find(s => s.date === session.selectedAttendanceDate);
-
-      if (currentDay) {
-        topicInput.value = currentDay.topic || '';
-        deleteBtn.classList.remove('hidden');
-        deleteBtn.classList.add('inline-flex');
-      } else {
-        topicInput.value = '';
-        deleteBtn.classList.add('hidden');
-        deleteBtn.classList.remove('inline-flex');
-      }
-
-      const pillsContainer = document.getElementById('attendance-dates-pills');
-      if (sessions.length === 0) {
-        pillsContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Nenhuma aula registrada neste bimestre ainda.</span>`;
-      } else {
-        const sorted = [...sessions].sort((a, b) => b.date.localeCompare(a.date));
-        pillsContainer.innerHTML = sorted.map(s => {
-          const isSelected = s.date === session.selectedAttendanceDate;
-          const formatted = s.date.split('-').reverse().join('/');
-          return `
-            <button onclick="handleAttendanceDateChange('${s.date}')" class="px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${isSelected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
-              ${formatted}${s.topic ? ` • ${s.topic}` : ''}
-            </button>
-          `;
-        }).join('');
-      }
-
-      const formattedDate = session.selectedAttendanceDate.split('-').reverse().join('/');
-      document.getElementById('attendance-table-heading').textContent = `Lista de Chamada • ${formattedDate}`;
-
-      const tbody = document.getElementById('attendance-tbody');
-      const students = cls.students || [];
-      if (students.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Nenhum estudante matriculado nesta turma.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = students.map(stu => {
-        const dayStatus = currentDay?.records?.[stu.id] || null;
-        const stats = computeStudentAttendanceStats(cls, term, stu.id);
-        const pctText = stats.pct !== null ? `${Math.round(stats.pct)}%` : '-';
-        const pctColor = stats.pct === null ? 'text-slate-400' : stats.pct >= 75 ? 'text-emerald-700' : 'text-red-600';
-
-        return `
-          <tr class="hover:bg-slate-50/80">
-            <td class="py-3 px-4 font-mono text-xs font-bold text-slate-600">${stu.reg}</td>
-            <td class="py-3 px-4 font-bold text-slate-800">${stu.name}</td>
-            <td class="py-3 px-4 text-center">
-              <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1 border border-slate-200">
-                <button onclick="setStudentAttendance('${stu.id}', 'P')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition-colors ${dayStatus === 'P' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'}">P</button>
-                <button onclick="setStudentAttendance('${stu.id}', 'F')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition-colors ${dayStatus === 'F' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-600 hover:bg-white'}">F</button>
-                <button onclick="setStudentAttendance('${stu.id}', 'J')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition-colors ${dayStatus === 'J' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:bg-white'}">J</button>
-              </div>
-            </td>
-            <td class="py-3 px-3 text-center font-bold text-emerald-700">${stats.present}</td>
-            <td class="py-3 px-3 text-center font-bold text-red-600">${stats.absent}</td>
-            <td class="py-3 px-4 text-center font-extrabold ${pctColor}">${pctText}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    window.handleAttendanceDateChange = (dateStr) => {
-      if (!dateStr) return;
-      session.selectedAttendanceDate = dateStr;
-      renderAttendanceSection();
-    };
-
-    window.ensureAttendanceSession = async (notify = false) => {
-      const cls = getActiveClass();
-      const term = session.term;
-      if (!cls.attendance[term]) cls.attendance[term] = [];
-      let dayObj = cls.attendance[term].find(s => s.date === session.selectedAttendanceDate);
-      const topic = document.getElementById('attendance-topic-input').value.trim();
-
-      if (!dayObj) {
-        dayObj = {
-          date: session.selectedAttendanceDate,
-          topic,
-          records: {}
-        };
-        cls.attendance[term].push(dayObj);
-      } else {
-        dayObj.topic = topic;
-      }
-
-      await persistSchoolData();
-      renderTeacherDashboard();
-      if (notify) showToast('Aula registrada no diário de frequência!');
-      return dayObj;
-    };
-
-    window.handleAttendanceTopicChange = async (topic) => {
-      const cls = getActiveClass();
-      const term = session.term;
-      const dayObj = (cls.attendance[term] || []).find(s => s.date === session.selectedAttendanceDate);
-      if (dayObj) {
-        dayObj.topic = topic.trim();
-        await persistSchoolData();
-        renderAttendanceSection();
-      }
-    };
-
-    window.setStudentAttendance = async (studentId, status) => {
-      const dayObj = await ensureAttendanceSession(false);
-      if (!dayObj.records) dayObj.records = {};
-      dayObj.records[studentId] = status;
-      await persistSchoolData();
-      renderTeacherDashboard();
-    };
-
-    window.markAllPresent = async () => {
-      const cls = getActiveClass();
-      const dayObj = await ensureAttendanceSession(false);
-      if (!dayObj.records) dayObj.records = {};
-      (cls.students || []).forEach(s => {
-        dayObj.records[s.id] = 'P';
-      });
-      await persistSchoolData();
-      renderTeacherDashboard();
-      showToast('Todos os alunos marcados como presentes!');
-    };
-
-    window.confirmDeleteAttendanceSession = () => {
-      openConfirmModal(
-        'Excluir Registro de Aula',
-        'Deseja apagar a chamada desta data?',
-        async () => {
-          const cls = getActiveClass();
-          const term = session.term;
-          cls.attendance[term] = (cls.attendance[term] || []).filter(s => s.date !== session.selectedAttendanceDate);
-          await persistSchoolData();
-          renderTeacherDashboard();
-          showToast('Registro de chamada excluído.');
-        }
-      );
-    };
-
-    // =====================================================================
-    // PROVAS ONLINE DO PROFESSOR (CRIAR, IA, RESULTADOS E ANÁLISE DE ERROS)
-    // =====================================================================
-    function renderTeacherExamsList() {
-      const cls = getActiveClass();
-      const exams = cls.exams[session.term] || [];
-      const container = document.getElementById('teacher-exams-list');
-
-      if (exams.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center space-y-2">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl mx-auto">
-              <i class="fa-solid fa-file-pen"></i>
-            </div>
-            <h3 class="font-bold text-slate-800">Nenhuma prova publicada neste bimestre</h3>
-            <p class="text-xs text-slate-500 max-w-md mx-auto">Clique em <strong>Gerar Prova com IA</strong> ou <strong>Criar Prova Manual</strong> para disponibilizar uma avaliação aos seus estudantes.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = exams.map(ex => {
-        const subCount = (ex.submissions || []).length;
-        const totalStu = (cls.students || []).length;
-        return `
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-100">
-                  ${ex.questions.length} questões • Vale ${ex.maxScore} pts
-                </span>
-                <button onclick="confirmDeleteExam('${ex.id}')" title="Excluir prova" class="text-slate-400 hover:text-red-600 text-xs">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-              <h3 class="text-base font-extrabold text-slate-800 mt-2">${ex.title}</h3>
-              <p class="text-xs text-slate-500 mt-1">Respostas enviadas: <strong>${subCount} de ${totalStu}</strong> aluno(s)</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-              <button onclick="openExamResultsModal('${ex.id}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-chart-pie"></i>
-                <span>Ver Resultados & Erros</span>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.confirmDeleteExam = (examId) => {
-      openConfirmModal(
-        'Excluir Prova Online',
-        'Deseja remover esta prova do portal dos estudantes?',
-        async () => {
-          const cls = getActiveClass();
-          const term = session.term;
-          cls.exams[term] = (cls.exams[term] || []).filter(e => e.id !== examId);
-          await persistSchoolData();
-          renderTeacherDashboard();
-          showToast('Prova online removida.');
-        }
-      );
-    };
-
-    // Modal de Criação Manual de Prova
-    let draftQuestions = [];
-
-    window.openNewExamModal = (prefilledTitle = '', prefilledMax = 10, prefilledQuestions = null) => {
-      document.getElementById('exam-modal-title').value = prefilledTitle;
-      document.getElementById('exam-modal-max').value = prefilledMax;
-      draftQuestions = prefilledQuestions || [
-        { text: '', options: ['', '', '', ''], correctIndex: 0 }
-      ];
-      renderExamQuestionsBuilder();
-      document.getElementById('new-exam-modal').classList.remove('hidden');
-      document.getElementById('new-exam-modal').classList.add('flex');
-    };
-
-    window.closeNewExamModal = () => {
-      document.getElementById('new-exam-modal').classList.add('hidden');
-      document.getElementById('new-exam-modal').classList.remove('flex');
-    };
-
-    window.addExamQuestionBlock = () => {
-      draftQuestions.push({ text: '', options: ['', '', '', ''], correctIndex: 0 });
-      renderExamQuestionsBuilder();
-    };
-
-    window.removeExamQuestionBlock = (idx) => {
-      if (draftQuestions.length <= 1) return;
-      draftQuestions.splice(idx, 1);
-      renderExamQuestionsBuilder();
-    };
-
-    function renderExamQuestionsBuilder() {
-      const container = document.getElementById('exam-questions-builder');
-      const letters = ['A', 'B', 'C', 'D'];
-      container.innerHTML = draftQuestions.map((q, qIdx) => `
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-indigo-700 uppercase">Questão ${qIdx + 1}</span>
-            ${draftQuestions.length > 1 ? `<button type="button" onclick="removeExamQuestionBlock(${qIdx})" class="text-xs text-red-600 hover:underline">Remover</button>` : ''}
-          </div>
-          <input type="text" required placeholder="Digite o enunciado da questão..." value="${q.text.replace(/"/g, '&quot;')}" onchange="draftQuestions[${qIdx}].text = this.value" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium">
-          <div class="space-y-2">
-            ${letters.map((letChar, oIdx) => `
-              <div class="flex items-center gap-2">
-                <input type="radio" name="correct-q-${qIdx}" ${q.correctIndex === oIdx ? 'checked' : ''} onchange="draftQuestions[${qIdx}].correctIndex = ${oIdx}" title="Marcar como correta">
-                <span class="text-xs font-bold text-slate-600 w-4">${letChar})</span>
-                <input type="text" required placeholder="Alternativa ${letChar}" value="${(q.options[oIdx] || '').replace(/"/g, '&quot;')}" onchange="draftQuestions[${qIdx}].options[${oIdx}] = this.value" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    window.saveCustomExam = async (e) => {
-      e.preventDefault();
-      const cls = getActiveClass();
-      const term = session.term;
-      const title = document.getElementById('exam-modal-title').value.trim();
-      const maxScore = parseFloat(document.getElementById('exam-modal-max').value) || 10;
-
-      if (!title || draftQuestions.length === 0) return;
-
-      const activityId = 'act-exam-' + Date.now();
-      const examId = 'exam-' + Date.now();
-
-      if (!cls.activities[term]) cls.activities[term] = [];
-      cls.activities[term].push({
-        id: activityId,
-        name: title,
-        date: new Date().toISOString().slice(0, 10),
-        max: maxScore
-      });
-
-      if (!cls.exams[term]) cls.exams[term] = [];
-      cls.exams[term].push({
-        id: examId,
-        activityId,
-        title,
-        maxScore,
-        questions: JSON.parse(JSON.stringify(draftQuestions)),
-        submissions: []
-      });
-
-      closeNewExamModal();
-      await persistSchoolData();
-      renderTeacherDashboard();
-      showToast('Prova publicada! Já está disponível para os estudantes.');
-    };
-
-    // =====================================================================
-    // GERADOR DE PROVAS COM IA (BANCO INTELIGENTE POR TEMA)
+    // GERADOR DE PROVAS COM IA (CONECTADO AO GEMINI PARA QUALQUER MATÉRIA)
     // =====================================================================
     window.openAiExamModal = () => {
       document.getElementById('ai-exam-modal').classList.remove('hidden');
@@ -2586,78 +1618,127 @@
       document.getElementById('ai-exam-modal').classList.remove('flex');
     };
 
-    const PORTUGUESE_QUESTION_BANK = [
-      { text: 'Assinale a alternativa em que todas as palavras estão grafadas corretamente:', options: ['Exceção, excesso, paralisar, análise', 'Exceção, exesso, paralizar, análi-se', 'Esceção, excesso, paralisar, analise', 'Exceção, excesso, paralizar, análi-ze'], correctIndex: 0 },
-      { text: 'Qual palavra é acentuada por ser oxítona terminada em a(s)?', options: ['Café', 'Sofá', 'Tíquete', 'Árvore'], correctIndex: 1 },
-      { text: 'Em qual frase a vírgula foi empregada corretamente para isolar o vocativo?', options: ['Os alunos, chegaram cedo hoje.', 'Pedro, traga o caderno de redação.', 'Comprei lápis, borracha e, caderno.', 'A professora explicou, a matéria hoje.'], correctIndex: 1 },
-      { text: 'Assinale a opção em que a palavra NÃO leva acento gráfico segundo o Acordo Ortográfico:', options: ['Pássaro', 'Hífen', 'Enjoo', 'Saída'], correctIndex: 2 },
-      { text: 'Qual das palavras abaixo apresenta encontro consonantal?', options: ['Chave', 'Livro', 'Guitarra', 'Ninho'], correctIndex: 1 },
-      { text: 'Em qual alternativa todas as palavras são proparoxítonas?', options: ['Lâmpada, médico, ônibus', 'Café, cipó, maracujá', 'Caderno, janela, escola', 'Caneta, régua, mesa'], correctIndex: 0 },
-      { text: 'Assinale a frase em que o uso de "mas" (conjunção adversativa) está correto:', options: ['Estudei bastante, mas não fui bem na prova.', 'Estudei bastante, mas também fiz o trabalho.', 'Quero saber, mas você vai à aula hoje.', 'Não sei, mas ele chegou cedo.'], correctIndex: 0 },
-      { text: 'Qual palavra apresenta dígrafo?', options: ['Plano', 'Bloco', 'Folha', 'Cristal'], correctIndex: 2 },
-      { text: 'Em qual alternativa o sinal de dois-pontos (:) introduz uma enumeração?', options: ['Ela disse: "Vou estudar mais".', 'Fui à feira e comprei: banana, maçã e uva.', 'Choveu muito: a rua alagou.', 'Preciso de ajuda: não entendi o exercício.'], correctIndex: 1 },
-      { text: 'Assinale a alternativa grafada corretamente de acordo com a norma culta:', options: ['Com certeza', 'Concerteza', 'Com-certeza', 'Conserteza'], correctIndex: 0 },
-      { text: 'Na frase "Os estudantes entregaram as atividades", a palavra "estudantes" é um:', options: ['Adjetivo', 'Substantivo', 'Verbo', 'Advérbio'], correctIndex: 1 },
-      { text: 'Identifique a alternativa em que a palavra destacada é um adjetivo:', options: ['O menino correu rápido.', 'O dia estava ensolarado.', 'Eles chegaram ontem.', 'Nós estudamos muito.'], correctIndex: 1 },
-      { text: 'Em "Nós estudamos todos os dias", o verbo está conjugado no:', options: ['Pretérito perfeito', 'Futuro do presente', 'Presente do indicativo', 'Pretérito imperfeito'], correctIndex: 2 },
-      { text: 'Assinale a frase que contém um advérbio de lugar:', options: ['Talvez ele viaje amanhã.', 'O livro está aqui sobre a mesa.', 'Ela falou calmamente.', 'Nós já terminamos.'], correctIndex: 1 },
-      { text: 'Na frase "Comprei este caderno para a aula", a palavra "este" é um:', options: ['Pronome demonstrativo', 'Pronome pessoal', 'Artigo indefinido', 'Numeral cardinal'], correctIndex: 0 },
-      { text: 'Qual alternativa apresenta um artigo indefinido?', options: ['O professor entrou na sala.', 'As meninas conversaram.', 'Uma aluna fez uma ótima pergunta.', 'Os cadernos estão organizados.'], correctIndex: 2 },
-      { text: 'Em "Ela saiu com sua irmã", a palavra "com" classifica-se como:', options: ['Conjunção', 'Preposição', 'Interjeição', 'Advérbio'], correctIndex: 1 },
-      { text: 'Assinale a alternativa em que há uma conjunção ligando duas orações:', options: ['O céu estava azul.', 'Queria ir ao cinema, porém estava chovendo.', 'A mochila nova é grande.', 'Três alunos faltaram hoje.'], correctIndex: 1 },
-      { text: 'Na frase "Comprei dois lápis e uma borracha", a palavra "dois" é um:', options: ['Numeral ordinal', 'Numeral cardinal', 'Pronome indefinido', 'Substantivo'], correctIndex: 1 },
-      { text: 'Assinale a alternativa que apresenta concordância verbal correta:', options: ['Os alunos estuda para a prova.', 'Os alunos estudam para a prova.', 'A turma estudam para a prova.', 'Eu e você estuda para a prova.'], correctIndex: 1 },
-      { text: 'Em qual frase há concordância nominal adequada?', options: ['As provas estavam difíceis.', 'As provas estavam difícil.', 'A sala estava limpos.', 'Os cadernos estavam velha.'], correctIndex: 0 },
-      { text: 'Qual palavra é sinônima de "início"?', options: ['Fim', 'Começo', 'Encerramento', 'Término'], correctIndex: 1 },
-      { text: 'Qual palavra é antônima de "rápido"?', options: ['Veloz', 'Ágil', 'Lento', 'Apressado'], correctIndex: 2 },
-      { text: 'Assinale a frase escrita de forma clara e coerente:', options: ['Ontem nós iremos na escola de manhã.', 'Amanhã nós fomos à escola ontem.', 'Hoje nós fizemos a revisão da prova.', 'Eles estuda ontem.'], correctIndex: 2 },
-      { text: 'Qual das opções abaixo representa uma frase interrogativa?', options: ['Que dia bonito de sol!', 'Feche a porta, por favor.', 'Você já terminou a atividade?', 'Nós chegamos cedo hoje.'], correctIndex: 2 },
-      { text: 'Assinale a alternativa em que o uso de "por que" está correto:', options: ['Não sei por que ele faltou hoje.', 'Ele faltou por que estava doente.', 'Você não veio por quê motivo?', 'O porquê da falta ninguém sabe.'], correctIndex: 0 },
-      { text: 'Qual palavra está escrita corretamente com "X" ou "CH"?', options: ['Enxergar', 'Enchergar', 'Mecher', 'Abacachi'], correctIndex: 0 },
-      { text: 'Na frase "A professora pediu atenção à turma", o sujeito da oração é:', options: ['A turma', 'A professora', 'Pediu atenção', 'Atenção'], correctIndex: 1 },
-      { text: 'Qual alternativa apresenta um substantivo coletivo?', options: ['Cardume', 'Peixe', 'Oceano', 'Nadador'], correctIndex: 0 },
-      { text: 'Em "O aluno leu o texto rapidamente", a palavra "rapidamente" indica:', options: ['Tempo', 'Lugar', 'Modo', 'Dúvida'], correctIndex: 2 }
-    ];
-
-    window.generateExamWithAI = (e) => {
+    window.generateExamWithAI = async (e) => {
       e.preventDefault();
       const topic = document.getElementById('ai-exam-topic').value.trim();
       const count = parseInt(document.getElementById('ai-exam-count').value, 10) || 10;
+      const writtenCount = parseInt(document.getElementById('ai-exam-written-count')?.value || '0', 10) || 0;
       const maxScore = parseFloat(document.getElementById('ai-exam-max').value) || 10;
       const level = document.getElementById('ai-exam-level').value;
+      const btn = document.getElementById('btn-submit-ai-exam');
 
-      const isPortuguese = /portugu|gram[aá]tica|ortografia|pontua|verbo|texto|redac|reda[çc]/i.test(topic);
-      let generated = [];
+      if (!topic) return;
 
-      if (isPortuguese) {
-        const pool = [...PORTUGUESE_QUESTION_BANK];
-        for (let i = 0; i < count; i++) {
-          const item = pool[i % pool.length];
-          generated.push({
-            text: item.text,
-            options: [...item.options],
-            correctIndex: item.correctIndex
-          });
+      const levelLabel = level === 'basico'
+        ? 'Ensino Fundamental / Básico'
+        : level === 'avancado'
+          ? 'Avançado / Revisão Geral'
+          : 'Ensino Médio / Intermediário';
+
+      const originalBtnHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Gerando prova...</span>';
+
+      try {
+        const prompt = `Você é um professor especialista. Crie uma prova em português do Brasil sobre o tema "${topic}", nível "${levelLabel}", contendo:
+- Exatamente ${count} questões de múltipla escolha ("type": "mcq") com:
+  - "text": enunciado claro e sem erros.
+  - "options": exatamente 4 alternativas distintas (sem letras A/B/C/D no início).
+  - "correctIndex": índice inteiro (0, 1, 2 ou 3) da alternativa correta.
+- Exatamente ${writtenCount} questões escritas/discursivas ("type": "written") com:
+  - "text": pergunta aberta clara que exija resposta escrita do aluno.
+  - "options": array vazio [].
+  - "correctIndex": 0.
+  - "expectedAnswer": resumo curto da resposta esperada para o professor corrigir.
+Retorne SOMENTE o array JSON válido seguindo o schema.`;
+
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  type: { type: "STRING" },
+                  text: { type: "STRING" },
+                  options: {
+                    type: "ARRAY",
+                    items: { type: "STRING" }
+                  },
+                  correctIndex: { type: "INTEGER" },
+                  expectedAnswer: { type: "STRING" }
+                },
+                required: ["type", "text"]
+              }
+            }
+          }
+        };
+
+        let response = null;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (response.ok) break;
+          } catch (err) {
+            lastErr = err;
+          }
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
         }
-      } else {
-        const levelLabel = level === 'basico' ? 'conceito fundamental' : level === 'avancado' ? 'análise aprofundada' : 'aplicação prática';
-        for (let i = 1; i <= count; i++) {
-          generated.push({
-            text: `Questão ${i} sobre "${topic}" (${levelLabel}): Assinale a alternativa que apresenta a definição ou resolução correta relacionada ao tema estudado.`,
-            options: [
-              `Afirmativa correta fundamentada nos princípios de ${topic}.`,
-              `Interpretação incorreta que contraria as regras de ${topic}.`,
-              `Conceito parcialmente verdadeiro, mas incompleto sobre ${topic}.`,
-              `Definição pertencente a outro conteúdo não relacionado a ${topic}.`
-            ],
-            correctIndex: 0
-          });
+
+        if (!response || !response.ok) {
+          throw lastErr || new Error('Não foi possível conectar à IA no momento.');
         }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Resposta vazia da IA.');
+
+        const parsed = JSON.parse(rawText);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error('Formato inesperado recebido da IA.');
+        }
+
+        const generated = parsed.map(q => {
+          const isWritten = q.type === 'written' || !Array.isArray(q.options) || q.options.length < 2;
+          if (isWritten) {
+            return {
+              type: 'written',
+              text: String(q.text || '').trim(),
+              options: [],
+              correctIndex: 0,
+              expectedAnswer: String(q.expectedAnswer || '').trim()
+            };
+          }
+          return {
+            type: 'mcq',
+            text: String(q.text || '').trim(),
+            options: q.options.slice(0, 4).map(o => String(o).trim()),
+            correctIndex: (Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 3)
+              ? q.correctIndex
+              : 0
+          };
+        });
+
+        closeAiExamModal();
+        openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
+        showToast(`${generated.length} questões de "${topic}" geradas com IA!`);
+      } catch (err) {
+        console.error('Erro ao gerar prova com IA:', err);
+        showToast('Erro ao gerar prova com IA. Verifique sua conexão e tente novamente.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
       }
-
-      closeAiExamModal();
-      openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
-      showToast(`${count} questões geradas! Revise e clique em Publicar.`);
     };
 
     // Modal de Resultados & Análise de Erros por Questão
@@ -2678,7 +1759,9 @@
       }
 
       const letters = ['A', 'B', 'C', 'D'];
-      const questionStats = exam.questions.map((q, qIdx) => {
+      const mcqQuestions = exam.questions.filter(q => q.type !== 'written');
+      const questionStats = mcqQuestions.map((q) => {
+        const qIdx = exam.questions.indexOf(q);
         let wrongCount = 0;
         let answeredCount = 0;
         const wrongOptionCounts = [0, 0, 0, 0];
@@ -2753,17 +1836,34 @@
         <div class="space-y-2 pt-2 border-t border-slate-200">
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Notas Individuais dos Alunos (${submissions.length})</h4>
           <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
-            ${submissions.map(sub => `
-              <div class="p-3 bg-white flex items-center justify-between text-xs">
-                <div>
-                  <span class="font-bold text-slate-800 block">${sub.studentName}</span>
-                  <span class="text-slate-400">Acertos: ${sub.correctCount} de ${exam.questions.length}</span>
+            ${submissions.map(sub => {
+              const writtenList = (exam.questions || [])
+                .map((q, idx) => ({ q, idx, ans: Array.isArray(sub.writtenAnswers) ? sub.writtenAnswers[idx] : '' }))
+                .filter(item => item.q.type === 'written' && item.ans);
+              return `
+              <div class="p-3 bg-white space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-slate-800 block">${sub.studentName}</span>
+                    <span class="text-slate-400">Acertos (objetivas): ${sub.correctCount} de ${mcqQuestions.length}</span>
+                  </div>
+                  <span class="text-sm font-extrabold ${sub.score >= getPassingGrade() ? 'text-emerald-700' : 'text-amber-700'}">
+                    ${Number(sub.score).toFixed(1).replace('.', ',')} pts
+                  </span>
                 </div>
-                <span class="text-sm font-extrabold ${sub.score >= PASSING_GRADE ? 'text-emerald-700' : 'text-amber-700'}">
-                  ${Number(sub.score).toFixed(1).replace('.', ',')} pts
-                </span>
-              </div>
-            `).join('')}
+                ${writtenList.length > 0 ? `
+                  <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                    ${writtenList.map(item => `
+                      <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <p class="font-bold text-slate-700">Q${item.idx + 1} (Escrita): ${item.q.text}</p>
+                        <p class="text-slate-800 mt-1"><strong>Resposta:</strong> ${item.ans}</p>
+                        ${item.q.expectedAnswer ? `<p class="text-emerald-700 mt-0.5"><strong>Gabarito esperado:</strong> ${item.q.expectedAnswer}</p>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>`;
+            }).join('')}
           </div>
         </div>
       `;
@@ -2808,7 +1908,16 @@
       document.getElementById('student-reg-badge').textContent = `Matrícula: ${stu.reg}`;
       document.getElementById('student-profile-name').textContent = stu.name;
       document.getElementById('student-profile-class').textContent = cls.name;
-      document.getElementById('student-term-heading').textContent = `${term}º Bimestre`;
+      document.getElementById('student-term-heading').textContent = getTermLabel(term);
+
+      const recBox = document.getElementById('student-recovery-box');
+      const recRaw = cls.recovery && cls.recovery[term] ? cls.recovery[term][stu.id] : undefined;
+      if (recRaw !== undefined && recRaw !== null && recRaw !== '') {
+        recBox.classList.remove('hidden');
+        document.getElementById('student-recovery-value').textContent = `${Number(recRaw).toFixed(1).replace('.', ',')} pts`;
+      } else {
+        recBox.classList.add('hidden');
+      }
 
       const avg = computeStudentAverage(cls, term, stu.id);
       const badge = document.getElementById('student-status-badge');
@@ -2820,7 +1929,7 @@
         document.getElementById('student-progress-pct').textContent = `${pct}%`;
         bar.style.width = `${pct}%`;
 
-        if (avg >= PASSING_GRADE) {
+        if (avg >= getPassingGrade()) {
           badge.textContent = 'Na Média';
           badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
           bar.className = 'bg-emerald-600 h-2.5 rounded-full transition-all duration-500';
@@ -2978,19 +2087,30 @@
           document.getElementById('runner-exam-meta').textContent = `${exam.questions.length} questões objetivas • Pontuação máxima: ${exam.maxScore}`;
 
           const letters = ['A', 'B', 'C', 'D'];
-          document.getElementById('runner-questions-list').innerHTML = exam.questions.map((q, qIdx) => `
+          document.getElementById('runner-questions-list').innerHTML = exam.questions.map((q, qIdx) => {
+            if (q.type === 'written') {
+              return `
+              <div class="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="font-bold text-sm text-slate-900">${qIdx + 1}. ${q.text}</p>
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold shrink-0">Escrita</span>
+                </div>
+                <textarea name="written-q-${qIdx}" rows="3" required placeholder="Digite sua resposta aqui..." class="w-full p-3.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+              </div>`;
+            }
+            return `
             <div class="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
               <p class="font-bold text-sm text-slate-900">${qIdx + 1}. ${q.text}</p>
               <div class="space-y-2">
-                ${q.options.map((opt, oIdx) => `
+                ${(q.options || []).map((opt, oIdx) => `
                   <label class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer text-xs sm:text-sm">
                     <input type="radio" name="ans-q-${qIdx}" value="${oIdx}" required class="text-indigo-600 focus:ring-indigo-600">
                     <span><strong>${letters[oIdx]})</strong> ${opt}</span>
                   </label>
                 `).join('')}
               </div>
-            </div>
-          `).join('');
+            </div>`;
+          }).join('');
           return;
         }
       }
@@ -3049,17 +2169,27 @@
       if (!stu || !exam) return;
 
       const chosenAnswers = [];
+      const writtenAnswers = [];
       let correctCount = 0;
+      let mcqTotal = 0;
 
       exam.questions.forEach((q, qIdx) => {
+        if (q.type === 'written') {
+          const textarea = document.querySelector(`textarea[name="written-q-${qIdx}"]`);
+          chosenAnswers.push(-1);
+          writtenAnswers.push(textarea ? textarea.value.trim() : '');
+          return;
+        }
+        mcqTotal++;
         const selectedRadio = document.querySelector(`input[name="ans-q-${qIdx}"]:checked`);
         const chosenIdx = selectedRadio ? parseInt(selectedRadio.value, 10) : -1;
         chosenAnswers.push(chosenIdx);
+        writtenAnswers.push('');
         if (chosenIdx === q.correctIndex) correctCount++;
       });
 
-      const finalScore = exam.questions.length > 0
-        ? Math.round(((correctCount / exam.questions.length) * exam.maxScore) * 10) / 10
+      const finalScore = mcqTotal > 0
+        ? Math.round(((correctCount / mcqTotal) * exam.maxScore) * 10) / 10
         : 0;
 
       if (!exam.submissions) exam.submissions = [];
@@ -3068,6 +2198,7 @@
         studentId: stu.id,
         studentName: stu.name,
         answers: chosenAnswers,
+        writtenAnswers,
         correctCount,
         score: finalScore,
         submittedAt: new Date().toISOString()
@@ -3095,6 +2226,7 @@
     // =====================================================================
     window.openSettingsModal = () => {
       document.getElementById('new-teacher-name').value = schoolData.teacherName || '';
+      document.getElementById('new-passing-grade').value = getPassingGrade();
       document.getElementById('new-teacher-password').value = '';
       const box = document.getElementById('settings-cloud-status-box');
       box.innerHTML = isCloudConnected
@@ -3120,6 +2252,19 @@
       await persistSchoolData();
       enterMainApp();
       showToast('Nome de exibição atualizado!');
+    };
+
+    window.updatePassingGrade = async (e) => {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('new-passing-grade').value);
+      if (isNaN(val) || val < 1 || val > 10) {
+        showToast('Informe uma média válida entre 1 e 10.', 'error');
+        return;
+      }
+      schoolData.passingGrade = val;
+      await persistSchoolData();
+      renderCurrentView();
+      showToast(`Média para aprovação alterada para ${val.toFixed(1).replace('.', ',')}!`);
     };
 
     window.updateTeacherPassword = async (e) => {
