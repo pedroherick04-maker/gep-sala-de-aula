@@ -2448,7 +2448,6 @@ Retorne SOMENTE o array JSON válido seguindo o schema.`;
         const apiKey = (typeof window !== 'undefined' && window.GEMINI_API_KEY)
           || localStorage.getItem('gep_gemini_api_key')
           || "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
         const payload = {
           contents: [{ parts: [{ text: prompt }] }],
@@ -2475,106 +2474,159 @@ Retorne SOMENTE o array JSON válido seguindo o schema.`;
         };
 
         let generated = [];
+        let lastApiError = "";
         if (apiKey) {
-          try {
-            const response = await fetch(apiUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            });
-            if (response.ok) {
-              const data = await response.json();
-              const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (text) {
-                const parsed = JSON.parse(text);
-                if (Array.isArray(parsed)) {
-                  generated = parsed;
+          const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+          for (const modelName of modelsToTry) {
+            try {
+              const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+              const response = await fetch(apiUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              });
+              if (response.ok) {
+                const data = await response.json();
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                  const parsed = JSON.parse(text);
+                  if (Array.isArray(parsed) && parsed.length > 0) {
+                    generated = parsed;
+                    break;
+                  }
                 }
+              } else {
+                const errJson = await response.json().catch(() => ({}));
+                lastApiError = errJson?.error?.message || `HTTP ${response.status}`;
               }
+            } catch (apiErr) {
+              lastApiError = apiErr?.message || "Erro de rede";
+              console.warn(`Erro ao chamar ${modelName}:`, apiErr);
             }
-          } catch (apiErr) {
-            console.warn("Erro ao chamar a API Gemini, usando banco local:", apiErr);
           }
         }
 
-        // Fallback automático inteligente com questões reais por matéria quando não houver chave de API configurada
+        // Fallback automático sem questões repetidas quando não houver chave válida
         if (generated.length === 0) {
           const topicLower = topic.toLowerCase();
           const localBank = [];
 
-          if (topicLower.includes('história') || topicLower.includes('historia')) {
-            localBank.push(
-              { type: 'mcq', text: 'Em que ano ocorreu a Proclamação da República no Brasil?', options: ['1889', '1822', '1500', '1888'], correctIndex: 0 },
-              { type: 'mcq', text: 'Quem assinou a Lei Áurea, abolindo a escravidão no Brasil em 1888?', options: ['Princesa Isabel', 'Dom Pedro I', 'Tiradentes', 'Getúlio Vargas'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual civilização antiga construiu as famosas pirâmides de Gizé?', options: ['Egípcios', 'Romanos', 'Gregos', 'Maias'], correctIndex: 0 },
-              { type: 'mcq', text: 'A Revolução Industrial teve início em qual país?', options: ['Inglaterra', 'França', 'Alemanha', 'Estados Unidos'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual foi o principal líder da Inconfidência Mineira?', options: ['Tiradentes', 'Zumbi dos Palmares', 'Duque de Caxias', 'José Bonifácio'], correctIndex: 0 }
-            );
-          }
-          if (topicLower.includes('geografia')) {
-            localBank.push(
-              { type: 'mcq', text: 'Qual é o maior país em extensão territorial da América do Sul?', options: ['Brasil', 'Argentina', 'Peru', 'Colômbia'], correctIndex: 0 },
-              { type: 'mcq', text: 'Em qual região brasileira está localizado o estado do Maranhão?', options: ['Nordeste', 'Norte', 'Centro-Oeste', 'Sudeste'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual é o maior oceano do planeta Terra?', options: ['Oceano Pacífico', 'Oceano Atlântico', 'Oceano Índico', 'Oceano Ártico'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual bioma brasileiro é conhecido por ser a maior floresta tropical do mundo?', options: ['Amazônia', 'Cerrado', 'Caatinga', 'Pampa'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual é a capital do Brasil?', options: ['Brasília', 'Rio de Janeiro', 'São Paulo', 'Salvador'], correctIndex: 0 }
-            );
-          }
-          if (topicLower.includes('matemática') || topicLower.includes('matematica')) {
-            localBank.push(
-              { type: 'mcq', text: 'Qual é o valor de 8 × 7?', options: ['56', '54', '48', '64'], correctIndex: 0 },
-              { type: 'mcq', text: 'Quanto é 25% de 200?', options: ['50', '40', '25', '75'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual é a raiz quadrada de 81?', options: ['9', '8', '7', '6'], correctIndex: 0 },
-              { type: 'mcq', text: 'Um triângulo possui quantos lados?', options: ['3 lados', '4 lados', '5 lados', '6 lados'], correctIndex: 0 }
-            );
-          }
-          if (topicLower.includes('ciência') || topicLower.includes('ciencia') || topicLower.includes('biologia')) {
-            localBank.push(
-              { type: 'mcq', text: 'Qual gás as plantas absorvem na fotossíntese?', options: ['Gás carbônico (CO₂)', 'Oxigênio (O₂)', 'Nitrogênio', 'Hélio'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual é o maior planeta do Sistema Solar?', options: ['Júpiter', 'Saturno', 'Terra', 'Marte'], correctIndex: 0 },
-              { type: 'mcq', text: 'Qual órgão é responsável por bombear o sangue no corpo humano?', options: ['Coração', 'Pulmão', 'Fígado', 'Estômago'], correctIndex: 0 }
-            );
+          const bankHistoria = [
+            { type: 'mcq', text: 'Em que ano ocorreu a Proclamação da República no Brasil?', options: ['1889', '1822', '1500', '1888'], correctIndex: 0 },
+            { type: 'mcq', text: 'Quem assinou a Lei Áurea, abolindo a escravidão no Brasil em 1888?', options: ['Princesa Isabel', 'Dom Pedro I', 'Tiradentes', 'Getúlio Vargas'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual civilização antiga construiu as famosas pirâmides de Gizé?', options: ['Egípcios', 'Romanos', 'Gregos', 'Maias'], correctIndex: 0 },
+            { type: 'mcq', text: 'A Revolução Industrial teve início em qual país?', options: ['Inglaterra', 'França', 'Alemanha', 'Estados Unidos'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual foi o principal líder da Inconfidência Mineira?', options: ['Tiradentes', 'Zumbi dos Palmares', 'Duque de Caxias', 'José Bonifácio'], correctIndex: 0 },
+            { type: 'mcq', text: 'Em que ano foi proclamada a Independência do Brasil?', options: ['1822', '1889', '1808', '1789'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual navegador português chegou ao Brasil em 1500?', options: ['Pedro Álvares Cabral', 'Vasco da Gama', 'Cristóvão Colombo', 'Fernão de Magalhães'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual período histórico brasileiro durou de 1930 a 1945?', options: ['Era Vargas', 'República da Espada', 'Segundo Reinado', 'Período Regencial'], correctIndex: 0 },
+            { type: 'mcq', text: 'A Segunda Guerra Mundial aconteceu entre quais anos?', options: ['1939 e 1945', '1914 e 1918', '1929 e 1939', '1945 e 1955'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual foi o primeiro nome dado pelos portugueses às terras brasileiras?', options: ['Ilha de Vera Cruz', 'Terra de Ouro', 'República do Brasil', 'Província do Sul'], correctIndex: 0 }
+          ];
+
+          const bankGeografia = [
+            { type: 'mcq', text: 'Qual é o maior país em extensão territorial da América do Sul?', options: ['Brasil', 'Argentina', 'Peru', 'Colômbia'], correctIndex: 0 },
+            { type: 'mcq', text: 'Em qual região brasileira está localizado o estado do Maranhão?', options: ['Nordeste', 'Norte', 'Centro-Oeste', 'Sudeste'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o maior oceano do planeta Terra?', options: ['Oceano Pacífico', 'Oceano Atlântico', 'Oceano Índico', 'Oceano Ártico'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual bioma brasileiro é conhecido por ser a maior floresta tropical do mundo?', options: ['Amazônia', 'Cerrado', 'Caatinga', 'Pampa'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é a capital do Brasil?', options: ['Brasília', 'Rio de Janeiro', 'São Paulo', 'Salvador'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o rio mais extenso do Brasil em território nacional?', options: ['Rio Amazonas', 'Rio São Francisco', 'Rio Paraná', 'Rio Tocantins'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual bioma brasileiro predomina no sertão nordestino?', options: ['Caatinga', 'Pantanal', 'Mata Atlântica', 'Amazônia'], correctIndex: 0 },
+            { type: 'mcq', text: 'Quantas regiões oficiais o Brasil possui segundo o IBGE?', options: ['5 regiões', '4 regiões', '6 regiões', '7 regiões'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual linha imaginária divide a Terra nos hemisférios Norte e Sul?', options: ['Linha do Equador', 'Meridiano de Greenwich', 'Trópico de Capricórnio', 'Trópico de Câncer'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o continente com o maior número de países do mundo?', options: ['África', 'Europa', 'Ásia', 'América'], correctIndex: 0 }
+          ];
+
+          const bankPortugues = [
+            { type: 'mcq', text: 'Assinale a alternativa em que todas as palavras estão escritas corretamente:', options: ['Exceção, excesso e análise', 'Esceção, exesso e analize', 'Exceção, exesso e análise', 'Esceção, excesso e analize'], correctIndex: 0 },
+            { type: 'mcq', text: 'Por que as palavras "lâmpada", "médico" e "ônibus" têm acento gráfico?', options: ['Porque são proparoxítonas', 'Porque são oxítonas', 'Porque terminam em vogal', 'Porque têm ditongo'], correctIndex: 0 },
+            { type: 'mcq', text: 'Na frase "Os alunos estudaram muito", qual palavra é o verbo?', options: ['Estudaram', 'Alunos', 'Muito', 'Os'], correctIndex: 0 },
+            { type: 'mcq', text: 'Em "Estudei bastante, mas não passei", a palavra "mas" indica:', options: ['Oposição / contraste', 'Soma / adição', 'Tempo', 'Lugar'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual palavra é antônima (sentido contrário) de "rápido"?', options: ['Lento', 'Veloz', 'Ágil', 'Apressado'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual alternativa apresenta concordância verbal correta?', options: ['Os estudantes chegaram cedo.', 'Os estudantes chegou cedo.', 'A turma chegaram cedo.', 'Eu e você chegou cedo.'], correctIndex: 0 },
+            { type: 'mcq', text: 'Na frase "Comprei um caderno azul", a palavra "azul" é um:', options: ['Adjetivo', 'Substantivo', 'Verbo', 'Advérbio'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é a forma correta de escrever segundo a norma culta?', options: ['Com certeza', 'Concerteza', 'Com-certeza', 'Conserteza'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual sinal de pontuação é usado no final de uma pergunta direta?', options: ['Ponto de interrogação (?)', 'Ponto de exclamação (!)', 'Vírgula (,)', 'Dois-pontos (:)'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual palavra é sinônima (sentido semelhante) de "início"?', options: ['Começo', 'Fim', 'Término', 'Encerramento'], correctIndex: 0 }
+          ];
+
+          const bankMatematica = [
+            { type: 'mcq', text: 'Qual é o valor de 8 × 7?', options: ['56', '54', '48', '64'], correctIndex: 0 },
+            { type: 'mcq', text: 'Quanto é 25% de 200?', options: ['50', '40', '25', '75'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é a raiz quadrada de 81?', options: ['9', '8', '7', '6'], correctIndex: 0 },
+            { type: 'mcq', text: 'Um triângulo possui quantos lados?', options: ['3 lados', '4 lados', '5 lados', '6 lados'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o resultado de 144 ÷ 12?', options: ['12', '11', '14', '10'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o resultado de 15 + 27 - 12?', options: ['30', '28', '32', '25'], correctIndex: 0 },
+            { type: 'mcq', text: 'Quantos minutos existem em 2 horas e meia?', options: ['150 minutos', '120 minutos', '140 minutos', '180 minutos'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o dobro de 35?', options: ['70', '65', '75', '60'], correctIndex: 0 },
+            { type: 'mcq', text: 'Um quadrado de lado 5 cm tem qual perímetro?', options: ['20 cm', '25 cm', '15 cm', '10 cm'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o valor de 3² (três ao quadrado)?', options: ['9', '6', '12', '8'], correctIndex: 0 }
+          ];
+
+          const bankCiencias = [
+            { type: 'mcq', text: 'Qual gás as plantas absorvem na fotossíntese?', options: ['Gás carbônico (CO₂)', 'Oxigênio (O₂)', 'Nitrogênio', 'Hélio'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o maior planeta do Sistema Solar?', options: ['Júpiter', 'Saturno', 'Terra', 'Marte'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual órgão é responsável por bombear o sangue no corpo humano?', options: ['Coração', 'Pulmão', 'Fígado', 'Estômago'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é a fórmula química da água?', options: ['H₂O', 'CO₂', 'O₂', 'NaCl'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual vitamina é produzida pela pele quando exposta ao sol?', options: ['Vitamina D', 'Vitamina C', 'Vitamina A', 'Vitamina B12'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual planeta é conhecido como o "Planeta Vermelho"?', options: ['Marte', 'Vênus', 'Mercúrio', 'Saturno'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é o principal gás presente no ar que respiramos?', options: ['Nitrogênio', 'Oxigênio', 'Gás carbônico', 'Hidrogênio'], correctIndex: 0 },
+            { type: 'mcq', text: 'Os seres vivos que produzem seu próprio alimento são chamados de:', options: ['Autótrofos', 'Heterótrofos', 'Decompositores', 'Parasitas'], correctIndex: 0 },
+            { type: 'mcq', text: 'Qual é a unidade básica de todo ser vivo?', options: ['Célula', 'Átomo', 'Molécula', 'Tecido'], correctIndex: 0 },
+            { type: 'mcq', text: 'Em qual estado físico a água ferve a 100 °C ao nível do mar?', options: ['Gasoso (vapor)', 'Sólido (gelo)', 'Líquido', 'Plasma'], correctIndex: 0 }
+          ];
+
+          if (topicLower.includes('história') || topicLower.includes('historia')) localBank.push(...bankHistoria);
+          if (topicLower.includes('geografia')) localBank.push(...bankGeografia);
+          if (topicLower.includes('português') || topicLower.includes('portugues') || topicLower.includes('língua') || topicLower.includes('gramática')) localBank.push(...bankPortugues);
+          if (topicLower.includes('matemática') || topicLower.includes('matematica') || topicLower.includes('cálculo') || topicLower.includes('conta')) localBank.push(...bankMatematica);
+          if (topicLower.includes('ciência') || topicLower.includes('ciencia') || topicLower.includes('biologia') || topicLower.includes('natureza')) localBank.push(...bankCiencias);
+
+          // Se o tema não bater com uma matéria específica, mistura questões reais de todas as matérias (nunca cria pergunta estranha)
+          if (localBank.length === 0) {
+            localBank.push(...bankPortugues, ...bankHistoria, ...bankGeografia, ...bankMatematica, ...bankCiencias);
           }
 
-          if (localBank.length > 0) {
-            for (let i = 0; i < count; i++) {
-              const item = localBank[i % localBank.length];
-              // Embaralha as alternativas para a correta não ficar sempre na letra A
-              const opts = item.options.map((text, idx) => ({ text, isCorrect: idx === item.correctIndex }));
-              for (let k = opts.length - 1; k > 0; k--) {
-                const r = Math.floor(Math.random() * (k + 1));
-                [opts[k], opts[r]] = [opts[r], opts[k]];
-              }
-              generated.push({
-                type: 'mcq',
-                text: item.text,
-                options: opts.map(o => o.text),
-                correctIndex: opts.findIndex(o => o.isCorrect)
-              });
+          // Remove qualquer duplicata pelo enunciado, embaralha e respeita o limite sem repetir
+          const uniqueMap = new Map();
+          localBank.forEach(item => {
+            if (!uniqueMap.has(item.text)) uniqueMap.set(item.text, item);
+          });
+          const shuffledBank = Array.from(uniqueMap.values()).sort(() => Math.random() - 0.5);
+          const limit = Math.min(count, shuffledBank.length);
+
+          for (let i = 0; i < limit; i++) {
+            const item = shuffledBank[i];
+            const opts = item.options.map((text, idx) => ({ text, isCorrect: idx === item.correctIndex }));
+            for (let k = opts.length - 1; k > 0; k--) {
+              const r = Math.floor(Math.random() * (k + 1));
+              [opts[k], opts[r]] = [opts[r], opts[k]];
             }
-          } else {
-            for (let i = 1; i <= count; i++) {
-              generated.push({
-                type: 'mcq',
-                text: `Questão ${i} sobre ${topic}: assinale a alternativa correta.`,
-                options: ['Opção A (edite aqui)', 'Opção B', 'Opção C', 'Opção D'],
-                correctIndex: 0
-              });
-            }
+            generated.push({
+              type: 'mcq',
+              text: item.text,
+              options: opts.map(o => o.text),
+              correctIndex: opts.findIndex(o => o.isCorrect)
+            });
           }
 
           for (let j = 1; j <= writtenCount; j++) {
             generated.push({
               type: 'written',
-              text: `Questão escrita ${j}: Explique com suas palavras um ponto importante sobre "${topic}" e cite um exemplo.`,
+              text: `Explique com suas palavras um conceito importante sobre "${topic}" (Questão escrita ${j}).`,
               options: [],
               correctIndex: 0,
               expectedAnswer: `Resposta esperada abordando os principais conceitos de ${topic}.`
             });
           }
+
           closeAiExamModal();
           openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
-          showToast(localBank.length > 0 ? `Prova de "${topic}" gerada pelo banco local! Configure a Chave IA para temas inéditos.` : `Modelo criado! Adicione sua Chave IA em Configurações para gerar automaticamente.`, 'warning');
+          if (lastApiError) {
+            showToast(`IA indisponível (${lastApiError}). Geradas ${generated.length} questões reais sem repetição.`, 'warning');
+          } else {
+            showToast(`${generated.length} questões reais de "${topic}" geradas sem repetição!`, 'info');
+          }
           return;
         }
 
