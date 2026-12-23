@@ -787,10 +787,10 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Questões Objetivas (A-D)</label>
             <select id="ai-exam-count" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-              <option value="5">5 Questões</option>
-              <option value="10" selected>10 Questões</option>
+              <option value="10" selected>10 Questões (Mínimo)</option>
               <option value="15">15 Questões</option>
               <option value="20">20 Questões</option>
+              <option value="25">25 Questões</option>
               <option value="30">30 Questões</option>
             </select>
           </div>
@@ -1482,6 +1482,32 @@
       reader.readAsText(file);
       event.target.value = '';
     };
+
+    function updateCloudBadges() {
+      const loginBadge = document.getElementById('cloud-badge-login');
+      const pill = document.getElementById('sync-status-pill');
+      const pillText = document.getElementById('sync-status-text');
+
+      if (isCloudConnected) {
+        if (loginBadge) {
+          loginBadge.className = 'flex items-center gap-1.5 text-emerald-300 font-medium';
+          loginBadge.innerHTML = '<i class="fa-solid fa-cloud"></i> Sincronização em nuvem ativa';
+        }
+        if (pillText) pillText.textContent = 'Salvo na nuvem';
+        if (pill) {
+          pill.className = 'inline-flex items-center gap-1.5 text-xs text-emerald-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800';
+        }
+      } else {
+        if (loginBadge) {
+          loginBadge.className = 'flex items-center gap-1.5 text-amber-300 font-medium';
+          loginBadge.innerHTML = '<i class="fa-solid fa-hard-drive"></i> Modo local (sem nuvem)';
+        }
+        if (pillText) pillText.textContent = 'Modo local';
+        if (pill) {
+          pill.className = 'inline-flex items-center gap-1.5 text-xs text-amber-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800';
+        }
+      }
+    }
 
     async function initApp() {
       const localData = loadLocalState();
@@ -2353,348 +2379,283 @@
     }
     window.saveCustomExam = async (e) => {
       e.preventDefault();
-      const cls = getActiveClass();
-      const term = session.term;
-      const title = document.getElementById('exam-modal-title').value.trim();
-      const maxScore = parseFloat(document.getElementById('exam-modal-max').value) || 10;
-      if (!cls || !title || window.builderQuestions.length === 0) {
-        showToast('Preencha o título e adicione pelo menos uma questão.', 'warning');
-        return;
+      try {
+        const cls = getActiveClass();
+        const term = session.term;
+        const title = document.getElementById('exam-modal-title').value.trim();
+        const maxScore = parseFloat(document.getElementById('exam-modal-max').value) || 10;
+        if (!cls) {
+          showToast('Selecione uma turma antes de publicar a prova.', 'error');
+          return;
+        }
+        if (!title) {
+          showToast('Digite o título da prova.', 'warning');
+          return;
+        }
+        if (!Array.isArray(window.builderQuestions) || window.builderQuestions.length === 0) {
+          showToast('Adicione pelo menos uma questão.', 'warning');
+          return;
+        }
+
+        const actId = `act-${Date.now()}`;
+        if (!cls.activities) cls.activities = {};
+        if (!Array.isArray(cls.activities[term])) cls.activities[term] = [];
+        cls.activities[term].push({ id: actId, name: title, date: new Date().toISOString().slice(0, 10), max: maxScore });
+
+        if (!cls.exams) cls.exams = {};
+        if (!Array.isArray(cls.exams[term])) cls.exams[term] = [];
+        cls.exams[term].push({
+          id: `exam-${Date.now()}`,
+          title,
+          maxScore,
+          activityId: actId,
+          questions: window.builderQuestions.map(q => ({
+            type: q.type === 'written' ? 'written' : 'mcq',
+            text: (q.text || '').trim(),
+            options: Array.isArray(q.options) ? q.options.map(o => (o || '').trim()) : [],
+            correctIndex: Number(q.correctIndex) || 0,
+            expectedAnswer: (q.expectedAnswer || '').trim()
+          })),
+          submissions: []
+        });
+
+        await persistSchoolData();
+        closeNewExamModal();
+        renderTeacherExams();
+        showToast('Prova publicada no app!');
+      } catch (err) {
+        console.error('Erro ao publicar prova:', err);
+        showToast('Erro ao publicar a prova. Tente novamente.', 'error');
       }
-      const actId = `act-${Date.now()}`;
-      if (!cls.activities[term]) cls.activities[term] = [];
-      cls.activities[term].push({ id: actId, name: title, date: new Date().toISOString().slice(0, 10), max: maxScore });
-      if (!cls.exams[term]) cls.exams[term] = [];
-      cls.exams[term].push({
-        id: `exam-${Date.now()}`,
-        title,
-        maxScore,
-        activityId: actId,
-        questions: window.builderQuestions.map(q => ({ ...q, options: [...(q.options || [])] })),
-        submissions: []
-      });
-      await persistSchoolData();
-      closeNewExamModal();
-      renderTeacherExams();
-      showToast('Prova publicada no app!');
     };
 
-    function updateCloudBadges() {
-      const loginBadge = document.getElementById('cloud-badge-login');
-      const pill = document.getElementById('sync-status-pill');
-      const pillText = document.getElementById('sync-status-text');
-      if (isCloudConnected) {
-        if (loginBadge) {
-          loginBadge.innerHTML = '<i class="fa-solid fa-cloud"></i> Sincronização em nuvem ativa';
-          loginBadge.className = 'flex items-center gap-1.5 text-emerald-300 font-medium';
-        }
-        if (pillText) pillText.textContent = 'Salvo na nuvem';
-      } else {
-        if (loginBadge) {
-          loginBadge.innerHTML = '<i class="fa-solid fa-hard-drive"></i> Modo local offline ativo';
-          loginBadge.className = 'flex items-center gap-1.5 text-amber-300 font-medium';
-        }
-        if (pillText) pillText.textContent = 'Modo local';
-        if (pill) pill.className = 'inline-flex items-center gap-1.5 text-xs text-amber-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800';
-      }
-    }
-
-    // =====================================================================
-    // GERADOR DE PROVAS COM IA (CONECTADO AO GEMINI PARA QUALQUER MATÉRIA)
-    // =====================================================================
+    // Modal: Gerar Prova Automática com IA (ou Banco Local Real sem repetições)
     window.openAiExamModal = () => {
+      document.getElementById('ai-exam-topic').value = '';
       document.getElementById('ai-exam-modal').classList.remove('hidden');
       document.getElementById('ai-exam-modal').classList.add('flex');
     };
+
     window.closeAiExamModal = () => {
       document.getElementById('ai-exam-modal').classList.add('hidden');
       document.getElementById('ai-exam-modal').classList.remove('flex');
     };
 
+    function getLocalRealQuestions(topic, mcqCount, writtenCount) {
+      const t = (topic || '').toLowerCase();
+      const bank = [
+        // Língua Portuguesa
+        { subj: 'port', text: 'Assinale a alternativa em que todas as palavras estão grafadas corretamente:', options: ['Exceção, excesso, paralisar, análise', 'Exceção, exesso, paralizar, análise', 'Esceção, excesso, paralisar, analise', 'Exceção, excesso, paralizar, análi-ze'], correctIndex: 0 },
+        { subj: 'port', text: 'Qual palavra é acentuada por ser oxítona terminada em "a"?', options: ['Café', 'Sofá', 'Árvore', 'Hífen'], correctIndex: 1 },
+        { subj: 'port', text: 'Em qual frase a vírgula foi empregada corretamente para separar um vocativo?', options: ['Os alunos, chegaram cedo hoje.', 'Pedro, traga o caderno de redação.', 'Comprei lápis, borracha e, caderno.', 'A professora explicou a, matéria.'], correctIndex: 1 },
+        { subj: 'port', text: 'Na frase "Os estudantes entregaram as atividades", a palavra "estudantes" é um:', options: ['Adjetivo', 'Substantivo', 'Verbo', 'Advérbio'], correctIndex: 1 },
+        { subj: 'port', text: 'Assinale a frase em que o uso de "mas" indica ideia de oposição:', options: ['Estudei bastante, mas não fui bem na prova.', 'Estudei bastante, mas também fiz o trabalho.', 'Quero saber, mas você vai hoje.', 'Não sei, mas ele chegou cedo.'], correctIndex: 0 },
+        { subj: 'port', text: 'Qual alternativa apresenta apenas palavras proparoxítonas?', options: ['Lâmpada, médico, ônibus', 'Café, cipó, maracujá', 'Caderno, janela, escola', 'Caneta, régua, mesa'], correctIndex: 0 },
+        { subj: 'port', text: 'Assinale a alternativa com concordância verbal correta:', options: ['Os alunos estuda para a prova.', 'Os alunos estudam para a prova.', 'A turma estudam para a prova.', 'Eu e você estuda para a prova.'], correctIndex: 1 },
+        { subj: 'port', text: 'Qual palavra é sinônima de "início"?', options: ['Fim', 'Começo', 'Encerramento', 'Término'], correctIndex: 1 },
+        { subj: 'port', text: 'Qual palavra apresenta dígrafo?', options: ['Plano', 'Bloco', 'Folha', 'Cristal'], correctIndex: 2 },
+        { subj: 'port', text: 'Qual das opções representa uma frase interrogativa?', options: ['Que dia bonito de sol!', 'Feche a porta, por favor.', 'Você já terminou a atividade?', 'Nós chegamos cedo hoje.'], correctIndex: 2 },
+        // História
+        { subj: 'hist', text: 'Em que ano ocorreu a Proclamação da Independência do Brasil?', options: ['1500', '1822', '1888', '1889'], correctIndex: 1 },
+        { subj: 'hist', text: 'Qual documento assinado em 13 de maio de 1888 aboliu a escravidão no Brasil?', options: ['Lei Áurea', 'Lei do Ventre Livre', 'Lei Eusébio de Queirós', 'Constituição de 1824'], correctIndex: 0 },
+        { subj: 'hist', text: 'Quem foi o líder do movimento da Inconfidência Mineira que se tornou mártir da luta pela liberdade?', options: ['Dom Pedro I', 'Tiradentes', 'Zumbi dos Palmares', 'Duque de Caxias'], correctIndex: 1 },
+        { subj: 'hist', text: 'A Proclamação da República no Brasil aconteceu no ano de:', options: ['1822', '1889', '1930', '1964'], correctIndex: 1 },
+        { subj: 'hist', text: 'A Revolução Industrial teve início em qual país?', options: ['França', 'Alemanha', 'Inglaterra', 'Estados Unidos'], correctIndex: 2 },
+        { subj: 'hist', text: 'Qual acontecimento marcou o início da Revolução Francesa em 1789?', options: ['Queda da Bastilha', 'Tratado de Tordesilhas', 'Guerra dos Cem Anos', 'Descobrimento da América'], correctIndex: 0 },
+        { subj: 'hist', text: 'A Primeira Guerra Mundial ocorreu entre os anos de:', options: ['1914 e 1918', '1939 e 1945', '1870 e 1871', '1929 e 1933'], correctIndex: 0 },
+        { subj: 'hist', text: 'Qual civilização antiga construiu as famosas pirâmides de Gizé?', options: ['Mesopotâmica', 'Egípcia', 'Grega', 'Romana'], correctIndex: 1 },
+        { subj: 'hist', text: 'O Tratado de Tordesilhas (1494) dividiu as terras descobertas entre:', options: ['Brasil e Argentina', 'Portugal e Espanha', 'Inglaterra e França', 'Itália e Portugal'], correctIndex: 1 },
+        { subj: 'hist', text: 'Em qual período histórico brasileiro Getúlio Vargas governou pela primeira vez?', options: ['República Velha', 'Era Vargas (1930–1945)', 'Segundo Reinado', 'Regime Militar'], correctIndex: 1 },
+        // Geografia
+        { subj: 'geo', text: 'Qual é a capital do Brasil?', options: ['Rio de Janeiro', 'São Paulo', 'Brasília', 'Salvador'], correctIndex: 2 },
+        { subj: 'geo', text: 'Quantas regiões geográficas oficiais compõem o Brasil segundo o IBGE?', options: ['3', '4', '5', '6'], correctIndex: 2 },
+        { subj: 'geo', text: 'Em qual região brasileira fica localizado o estado do Maranhão?', options: ['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste'], correctIndex: 1 },
+        { subj: 'geo', text: 'Qual é o maior bioma brasileiro em extensão territorial?', options: ['Cerrado', 'Caatinga', 'Amazônia', 'Mata Atlântica'], correctIndex: 2 },
+        { subj: 'geo', text: 'Qual é o rio mais extenso e caudaloso do Brasil?', options: ['Rio São Francisco', 'Rio Paraná', 'Rio Amazonas', 'Rio Tocantins'], correctIndex: 2 },
+        { subj: 'geo', text: 'A linha imaginária que divide a Terra em Hemisfério Norte e Hemisfério Sul chama-se:', options: ['Meridiano de Greenwich', 'Linha do Equador', 'Trópico de Capricórnio', 'Trópico de Câncer'], correctIndex: 1 },
+        { subj: 'geo', text: 'Qual é o maior continente do planeta em área territorial?', options: ['África', 'América', 'Ásia', 'Europa'], correctIndex: 2 },
+        { subj: 'geo', text: 'Qual fenômeno caracteriza o crescimento desordenado das cidades sem infraestrutura adequada?', options: ['Urbanização planejada', 'Êxodo urbano', 'Macrocefalia urbana', 'Reforma agrária'], correctIndex: 2 },
+        { subj: 'geo', text: 'O clima predominante no sertão nordestino brasileiro é o:', options: ['Equatorial', 'Semiárido', 'Subtropical', 'Temperado'], correctIndex: 1 },
+        { subj: 'geo', text: 'Qual oceano banha todo o litoral leste do Brasil?', options: ['Oceano Pacífico', 'Oceano Índico', 'Oceano Atlântico', 'Oceano Ártico'], correctIndex: 2 },
+        // Matemática
+        { subj: 'mat', text: 'Qual é o valor de 15 × 6?', options: ['75', '80', '90', '96'], correctIndex: 2 },
+        { subj: 'mat', text: 'Qual é a raiz quadrada de 144?', options: ['10', '11', '12', '14'], correctIndex: 2 },
+        { subj: 'mat', text: 'Se 3x + 5 = 20, qual é o valor de x?', options: ['3', '4', '5', '6'], correctIndex: 2 },
+        { subj: 'mat', text: 'Quanto é 25% de 200?', options: ['25', '40', '50', '75'], correctIndex: 2 },
+        { subj: 'mat', text: 'Qual é a soma dos ângulos internos de qualquer triângulo?', options: ['90°', '180°', '270°', '360°'], correctIndex: 1 },
+        { subj: 'mat', text: 'Um retângulo tem base 8 cm e altura 5 cm. Qual é a sua área?', options: ['13 cm²', '26 cm²', '40 cm²', '80 cm²'], correctIndex: 2 },
+        { subj: 'mat', text: 'Qual fração é equivalente a 1/2?', options: ['2/3', '3/6', '4/5', '2/5'], correctIndex: 1 },
+        { subj: 'mat', text: 'Qual é o próximo número na sequência: 2, 4, 8, 16, ...?', options: ['20', '24', '30', '32'], correctIndex: 3 },
+        { subj: 'mat', text: 'Quanto é 10² (dez ao quadrado)?', options: ['20', '50', '100', '1000'], correctIndex: 2 },
+        { subj: 'mat', text: 'Se um produto custa R$ 80,00 e sofre 10% de desconto, qual o valor final?', options: ['R$ 70,00', 'R$ 72,00', 'R$ 75,00', 'R$ 68,00'], correctIndex: 1 },
+        // Ciências
+        { subj: 'cien', text: 'Qual órgão é responsável por bombear o sangue por todo o corpo humano?', options: ['Pulmão', 'Coração', 'Fígado', 'Estômago'], correctIndex: 1 },
+        { subj: 'cien', text: 'Qual gás as plantas absorvem da atmosfera para realizar a fotossíntese?', options: ['Oxigênio', 'Gás Carbônico (CO₂)', 'Nitrogênio', 'Hélio'], correctIndex: 1 },
+        { subj: 'cien', text: 'Qual é o planeta mais próximo do Sol?', options: ['Vênus', 'Terra', 'Mercúrio', 'Marte'], correctIndex: 2 },
+        { subj: 'cien', text: 'Qual é a fórmula química da água?', options: ['CO₂', 'H₂O', 'O₂', 'NaCl'], correctIndex: 1 },
+        { subj: 'cien', text: 'Em qual estado físico a água se encontra em forma de gelo?', options: ['Líquido', 'Gasoso', 'Sólido', 'Vapor'], correctIndex: 2 },
+        { subj: 'cien', text: 'Qual é a unidade básica estrutural de todos os seres vivos?', options: ['Átomo', 'Célula', 'Tecido', 'Órgão'], correctIndex: 1 },
+        { subj: 'cien', text: 'Qual planeta é conhecido como o "Planeta Vermelho"?', options: ['Júpiter', 'Saturno', 'Marte', 'Vênus'], correctIndex: 2 },
+        { subj: 'cien', text: 'O movimento que a Terra faz em torno de si mesma chama-se:', options: ['Translação', 'Rotação', 'Precessão', 'Gravitação'], correctIndex: 1 },
+        { subj: 'cien', text: 'Qual vitamina é produzida pela pele humana com a exposição solar?', options: ['Vitamina A', 'Vitamina B', 'Vitamina C', 'Vitamina D'], correctIndex: 3 },
+        { subj: 'cien', text: 'Animais que se alimentam exclusivamente de vegetais são chamados de:', options: ['Carnívoros', 'Herbívoros', 'Onívoros', 'Decompositores'], correctIndex: 1 }
+      ];
+
+      let preferred = [];
+      if (/hist/.test(t)) preferred = preferred.concat(bank.filter(q => q.subj === 'hist'));
+      if (/geo/.test(t)) preferred = preferred.concat(bank.filter(q => q.subj === 'geo'));
+      if (/port|gram|texto|redaç|redac|ortog/.test(t)) preferred = preferred.concat(bank.filter(q => q.subj === 'port'));
+      if (/mat|calc|equa|fração|frac|geometr/.test(t)) preferred = preferred.concat(bank.filter(q => q.subj === 'mat'));
+      if (/ciênc|cienc|bio|fís|fis|quím|quim|corpo|planet/.test(t)) preferred = preferred.concat(bank.filter(q => q.subj === 'cien'));
+
+      const pool = preferred.length > 0 ? [...preferred, ...bank.filter(q => !preferred.includes(q))] : [...bank];
+      const chosen = pool.slice(0, Math.min(mcqCount, pool.length)).map(q => ({
+        type: 'mcq',
+        text: q.text,
+        options: [...q.options],
+        correctIndex: q.correctIndex
+      }));
+
+      for (let i = 0; i < writtenCount; i++) {
+        chosen.push({
+          type: 'written',
+          text: `Questão discursiva ${i + 1}: Com base no conteúdo "${topic}", explique com suas palavras um conceito importante estudado em sala.`,
+          options: [],
+          correctIndex: 0,
+          expectedAnswer: 'Resposta pessoal coerente com o tema abordado em sala.'
+        });
+      }
+      return chosen;
+    }
+
     window.generateExamWithAI = async (e) => {
       e.preventDefault();
       const topic = document.getElementById('ai-exam-topic').value.trim();
-      const count = parseInt(document.getElementById('ai-exam-count').value, 10) || 10;
-      const writtenCount = parseInt(document.getElementById('ai-exam-written-count')?.value || '0', 10) || 0;
+      const mcqCount = Math.max(10, parseInt(document.getElementById('ai-exam-count').value, 10) || 10);
+      const writtenCount = parseInt(document.getElementById('ai-exam-written-count').value, 10) || 0;
       const maxScore = parseFloat(document.getElementById('ai-exam-max').value) || 10;
-      const level = document.getElementById('ai-exam-level').value;
+      const level = document.getElementById('ai-exam-level').value || 'intermediario';
       const btn = document.getElementById('btn-submit-ai-exam');
+      const apiKey = (localStorage.getItem('gep_gemini_api_key') || '').trim();
 
-      if (!topic) return;
-
-      const levelLabel = level === 'basico'
-        ? 'Ensino Fundamental / Básico'
-        : level === 'avancado'
-          ? 'Avançado / Revisão Geral'
-          : 'Ensino Médio / Intermediário';
-
-      const originalBtnHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Gerando prova...</span>';
-
-      try {
-        const prompt = `Você é um professor especialista. Crie uma prova em português do Brasil sobre o tema "${topic}", nível "${levelLabel}", contendo:
-- Exatamente ${count} questões de múltipla escolha ("type": "mcq") com:
-  - "text": enunciado claro e sem erros.
-  - "options": exatamente 4 alternativas distintas (sem letras A/B/C/D no início).
-  - "correctIndex": índice inteiro (0, 1, 2 ou 3) da alternativa correta.
-- Exatamente ${writtenCount} questões escritas/discursivas ("type": "written") com:
-  - "text": pergunta aberta clara que exija resposta escrita do aluno.
-  - "options": array vazio [].
-  - "correctIndex": 0.
-  - "expectedAnswer": resumo curto da resposta esperada para o professor corrigir.
-Retorne SOMENTE o array JSON válido seguindo o schema.`;
-
-        const apiKey = (typeof window !== 'undefined' && window.GEMINI_API_KEY)
-          || localStorage.getItem('gep_gemini_api_key')
-          || "";
-
-        const payload = {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "ARRAY",
-              items: {
-                type: "OBJECT",
-                properties: {
-                  type: { type: "STRING" },
-                  text: { type: "STRING" },
-                  options: {
-                    type: "ARRAY",
-                    items: { type: "STRING" }
-                  },
-                  correctIndex: { type: "INTEGER" },
-                  expectedAnswer: { type: "STRING" }
-                },
-                required: ["type", "text"]
-              }
-            }
-          }
-        };
-
-        let generated = [];
-        let lastApiError = "";
-        if (apiKey) {
-          const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-          for (const modelName of modelsToTry) {
-            try {
-              const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-              const response = await fetch(apiUrl, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-              });
-              if (response.ok) {
-                const data = await response.json();
-                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (text) {
-                  const parsed = JSON.parse(text);
-                  if (Array.isArray(parsed) && parsed.length > 0) {
-                    generated = parsed;
-                    break;
-                  }
-                }
-              } else {
-                const errJson = await response.json().catch(() => ({}));
-                lastApiError = errJson?.error?.message || `HTTP ${response.status}`;
-              }
-            } catch (apiErr) {
-              lastApiError = apiErr?.message || "Erro de rede";
-              console.warn(`Erro ao chamar ${modelName}:`, apiErr);
-            }
-          }
-        }
-
-        // Fallback automático sem questões repetidas quando não houver chave válida
-        if (generated.length === 0) {
-          const topicLower = topic.toLowerCase();
-          const localBank = [];
-
-          const bankHistoria = [
-            { type: 'mcq', text: 'Em que ano ocorreu a Proclamação da República no Brasil?', options: ['1889', '1822', '1500', '1888'], correctIndex: 0 },
-            { type: 'mcq', text: 'Quem assinou a Lei Áurea, abolindo a escravidão no Brasil em 1888?', options: ['Princesa Isabel', 'Dom Pedro I', 'Tiradentes', 'Getúlio Vargas'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual civilização antiga construiu as famosas pirâmides de Gizé?', options: ['Egípcios', 'Romanos', 'Gregos', 'Maias'], correctIndex: 0 },
-            { type: 'mcq', text: 'A Revolução Industrial teve início em qual país?', options: ['Inglaterra', 'França', 'Alemanha', 'Estados Unidos'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual foi o principal líder da Inconfidência Mineira?', options: ['Tiradentes', 'Zumbi dos Palmares', 'Duque de Caxias', 'José Bonifácio'], correctIndex: 0 },
-            { type: 'mcq', text: 'Em que ano foi proclamada a Independência do Brasil?', options: ['1822', '1889', '1808', '1789'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual navegador português chegou ao Brasil em 1500?', options: ['Pedro Álvares Cabral', 'Vasco da Gama', 'Cristóvão Colombo', 'Fernão de Magalhães'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual período histórico brasileiro durou de 1930 a 1945?', options: ['Era Vargas', 'República da Espada', 'Segundo Reinado', 'Período Regencial'], correctIndex: 0 },
-            { type: 'mcq', text: 'A Segunda Guerra Mundial aconteceu entre quais anos?', options: ['1939 e 1945', '1914 e 1918', '1929 e 1939', '1945 e 1955'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual foi o primeiro nome dado pelos portugueses às terras brasileiras?', options: ['Ilha de Vera Cruz', 'Terra de Ouro', 'República do Brasil', 'Província do Sul'], correctIndex: 0 }
-          ];
-
-          const bankGeografia = [
-            { type: 'mcq', text: 'Qual é o maior país em extensão territorial da América do Sul?', options: ['Brasil', 'Argentina', 'Peru', 'Colômbia'], correctIndex: 0 },
-            { type: 'mcq', text: 'Em qual região brasileira está localizado o estado do Maranhão?', options: ['Nordeste', 'Norte', 'Centro-Oeste', 'Sudeste'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o maior oceano do planeta Terra?', options: ['Oceano Pacífico', 'Oceano Atlântico', 'Oceano Índico', 'Oceano Ártico'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual bioma brasileiro é conhecido por ser a maior floresta tropical do mundo?', options: ['Amazônia', 'Cerrado', 'Caatinga', 'Pampa'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é a capital do Brasil?', options: ['Brasília', 'Rio de Janeiro', 'São Paulo', 'Salvador'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o rio mais extenso do Brasil em território nacional?', options: ['Rio Amazonas', 'Rio São Francisco', 'Rio Paraná', 'Rio Tocantins'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual bioma brasileiro predomina no sertão nordestino?', options: ['Caatinga', 'Pantanal', 'Mata Atlântica', 'Amazônia'], correctIndex: 0 },
-            { type: 'mcq', text: 'Quantas regiões oficiais o Brasil possui segundo o IBGE?', options: ['5 regiões', '4 regiões', '6 regiões', '7 regiões'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual linha imaginária divide a Terra nos hemisférios Norte e Sul?', options: ['Linha do Equador', 'Meridiano de Greenwich', 'Trópico de Capricórnio', 'Trópico de Câncer'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o continente com o maior número de países do mundo?', options: ['África', 'Europa', 'Ásia', 'América'], correctIndex: 0 }
-          ];
-
-          const bankPortugues = [
-            { type: 'mcq', text: 'Assinale a alternativa em que todas as palavras estão escritas corretamente:', options: ['Exceção, excesso e análise', 'Esceção, exesso e analize', 'Exceção, exesso e análise', 'Esceção, excesso e analize'], correctIndex: 0 },
-            { type: 'mcq', text: 'Por que as palavras "lâmpada", "médico" e "ônibus" têm acento gráfico?', options: ['Porque são proparoxítonas', 'Porque são oxítonas', 'Porque terminam em vogal', 'Porque têm ditongo'], correctIndex: 0 },
-            { type: 'mcq', text: 'Na frase "Os alunos estudaram muito", qual palavra é o verbo?', options: ['Estudaram', 'Alunos', 'Muito', 'Os'], correctIndex: 0 },
-            { type: 'mcq', text: 'Em "Estudei bastante, mas não passei", a palavra "mas" indica:', options: ['Oposição / contraste', 'Soma / adição', 'Tempo', 'Lugar'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual palavra é antônima (sentido contrário) de "rápido"?', options: ['Lento', 'Veloz', 'Ágil', 'Apressado'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual alternativa apresenta concordância verbal correta?', options: ['Os estudantes chegaram cedo.', 'Os estudantes chegou cedo.', 'A turma chegaram cedo.', 'Eu e você chegou cedo.'], correctIndex: 0 },
-            { type: 'mcq', text: 'Na frase "Comprei um caderno azul", a palavra "azul" é um:', options: ['Adjetivo', 'Substantivo', 'Verbo', 'Advérbio'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é a forma correta de escrever segundo a norma culta?', options: ['Com certeza', 'Concerteza', 'Com-certeza', 'Conserteza'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual sinal de pontuação é usado no final de uma pergunta direta?', options: ['Ponto de interrogação (?)', 'Ponto de exclamação (!)', 'Vírgula (,)', 'Dois-pontos (:)'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual palavra é sinônima (sentido semelhante) de "início"?', options: ['Começo', 'Fim', 'Término', 'Encerramento'], correctIndex: 0 }
-          ];
-
-          const bankMatematica = [
-            { type: 'mcq', text: 'Qual é o valor de 8 × 7?', options: ['56', '54', '48', '64'], correctIndex: 0 },
-            { type: 'mcq', text: 'Quanto é 25% de 200?', options: ['50', '40', '25', '75'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é a raiz quadrada de 81?', options: ['9', '8', '7', '6'], correctIndex: 0 },
-            { type: 'mcq', text: 'Um triângulo possui quantos lados?', options: ['3 lados', '4 lados', '5 lados', '6 lados'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o resultado de 144 ÷ 12?', options: ['12', '11', '14', '10'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o resultado de 15 + 27 - 12?', options: ['30', '28', '32', '25'], correctIndex: 0 },
-            { type: 'mcq', text: 'Quantos minutos existem em 2 horas e meia?', options: ['150 minutos', '120 minutos', '140 minutos', '180 minutos'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o dobro de 35?', options: ['70', '65', '75', '60'], correctIndex: 0 },
-            { type: 'mcq', text: 'Um quadrado de lado 5 cm tem qual perímetro?', options: ['20 cm', '25 cm', '15 cm', '10 cm'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o valor de 3² (três ao quadrado)?', options: ['9', '6', '12', '8'], correctIndex: 0 }
-          ];
-
-          const bankCiencias = [
-            { type: 'mcq', text: 'Qual gás as plantas absorvem na fotossíntese?', options: ['Gás carbônico (CO₂)', 'Oxigênio (O₂)', 'Nitrogênio', 'Hélio'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o maior planeta do Sistema Solar?', options: ['Júpiter', 'Saturno', 'Terra', 'Marte'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual órgão é responsável por bombear o sangue no corpo humano?', options: ['Coração', 'Pulmão', 'Fígado', 'Estômago'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é a fórmula química da água?', options: ['H₂O', 'CO₂', 'O₂', 'NaCl'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual vitamina é produzida pela pele quando exposta ao sol?', options: ['Vitamina D', 'Vitamina C', 'Vitamina A', 'Vitamina B12'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual planeta é conhecido como o "Planeta Vermelho"?', options: ['Marte', 'Vênus', 'Mercúrio', 'Saturno'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é o principal gás presente no ar que respiramos?', options: ['Nitrogênio', 'Oxigênio', 'Gás carbônico', 'Hidrogênio'], correctIndex: 0 },
-            { type: 'mcq', text: 'Os seres vivos que produzem seu próprio alimento são chamados de:', options: ['Autótrofos', 'Heterótrofos', 'Decompositores', 'Parasitas'], correctIndex: 0 },
-            { type: 'mcq', text: 'Qual é a unidade básica de todo ser vivo?', options: ['Célula', 'Átomo', 'Molécula', 'Tecido'], correctIndex: 0 },
-            { type: 'mcq', text: 'Em qual estado físico a água ferve a 100 °C ao nível do mar?', options: ['Gasoso (vapor)', 'Sólido (gelo)', 'Líquido', 'Plasma'], correctIndex: 0 }
-          ];
-
-          if (topicLower.includes('história') || topicLower.includes('historia')) localBank.push(...bankHistoria);
-          if (topicLower.includes('geografia')) localBank.push(...bankGeografia);
-          if (topicLower.includes('português') || topicLower.includes('portugues') || topicLower.includes('língua') || topicLower.includes('gramática')) localBank.push(...bankPortugues);
-          if (topicLower.includes('matemática') || topicLower.includes('matematica') || topicLower.includes('cálculo') || topicLower.includes('conta')) localBank.push(...bankMatematica);
-          if (topicLower.includes('ciência') || topicLower.includes('ciencia') || topicLower.includes('biologia') || topicLower.includes('natureza')) localBank.push(...bankCiencias);
-
-          // Se o tema não bater com uma matéria específica, mistura questões reais de todas as matérias (nunca cria pergunta estranha)
-          if (localBank.length === 0) {
-            localBank.push(...bankPortugues, ...bankHistoria, ...bankGeografia, ...bankMatematica, ...bankCiencias);
-          }
-
-          // Remove qualquer duplicata pelo enunciado, embaralha e respeita o limite sem repetir
-          const uniqueMap = new Map();
-          localBank.forEach(item => {
-            if (!uniqueMap.has(item.text)) uniqueMap.set(item.text, item);
-          });
-          const shuffledBank = Array.from(uniqueMap.values()).sort(() => Math.random() - 0.5);
-          const limit = Math.min(count, shuffledBank.length);
-
-          for (let i = 0; i < limit; i++) {
-            const item = shuffledBank[i];
-            const opts = item.options.map((text, idx) => ({ text, isCorrect: idx === item.correctIndex }));
-            for (let k = opts.length - 1; k > 0; k--) {
-              const r = Math.floor(Math.random() * (k + 1));
-              [opts[k], opts[r]] = [opts[r], opts[k]];
-            }
-            generated.push({
-              type: 'mcq',
-              text: item.text,
-              options: opts.map(o => o.text),
-              correctIndex: opts.findIndex(o => o.isCorrect)
-            });
-          }
-
-          for (let j = 1; j <= writtenCount; j++) {
-            generated.push({
-              type: 'written',
-              text: `Explique com suas palavras um conceito importante sobre "${topic}" (Questão escrita ${j}).`,
-              options: [],
-              correctIndex: 0,
-              expectedAnswer: `Resposta esperada abordando os principais conceitos de ${topic}.`
-            });
-          }
-
-          closeAiExamModal();
-          openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
-          if (lastApiError) {
-            showToast(`IA indisponível (${lastApiError}). Geradas ${generated.length} questões reais sem repetição.`, 'warning');
-          } else {
-            showToast(`${generated.length} questões reais de "${topic}" geradas sem repetição!`, 'info');
-          }
-          return;
-        }
-
-        closeAiExamModal();
-        openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
-        showToast(`${generated.length} questões de "${topic}" geradas com IA!`);
-      } catch (err) {
-        console.warn('Falha ao conectar à IA, abrindo editor:', err);
-        showToast('Não foi possível conectar à IA. Tente novamente ou crie manualmente.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalBtnHtml;
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Gerando questões...</span>';
       }
+
+      let generated = [];
+      let apiErrorMsg = '';
+
+      if (apiKey) {
+        const prompt = `Crie uma prova escolar em português do Brasil sobre "${topic}" (nível: ${level}).
+Gere exatamente ${mcqCount} questões de múltipla escolha (com 4 alternativas) e ${writtenCount} questões escritas (discursivas).
+Responda SOMENTE com um JSON válido no formato:
+[{"type":"mcq","text":"enunciado","options":["A","B","C","D"],"correctIndex":0},{"type":"written","text":"enunciado","expectedAnswer":"gabarito"}]`;
+
+        const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+        for (const model of models) {
+          try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
+              })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+              apiErrorMsg = data?.error?.message || `Erro HTTP ${resp.status}`;
+              continue;
+            }
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+            const parsed = JSON.parse(rawText);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              generated = parsed.map(q => ({
+                type: q.type === 'written' ? 'written' : 'mcq',
+                text: String(q.text || '').trim(),
+                options: Array.isArray(q.options) && q.options.length === 4 ? q.options.map(String) : ['', '', '', ''],
+                correctIndex: Number(q.correctIndex) || 0,
+                expectedAnswer: String(q.expectedAnswer || '').trim()
+              }));
+              break;
+            }
+          } catch (err) {
+            apiErrorMsg = err?.message || 'Falha ao conectar na API do Gemini';
+          }
+        }
+      }
+
+      if (generated.length === 0) {
+        generated = getLocalRealQuestions(topic, mcqCount, writtenCount);
+        if (apiKey && apiErrorMsg) {
+          showToast(`API Gemini recusou (${apiErrorMsg}). Usado banco local sem repetições.`, 'warning');
+        } else {
+          showToast('Prova gerada com o banco local real (sem repetições).', 'info');
+        }
+      } else {
+        showToast(`Prova gerada com sucesso pela IA (${generated.length} questões)!`);
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-sparkles"></i><span>Gerar Questões</span>';
+      }
+
+      closeAiExamModal();
+      openNewExamModal(`Avaliação: ${topic}`, maxScore, generated);
     };
 
-    // Modal de Resultados & Análise de Erros por Questão
     window.openExamResultsModal = (examId) => {
       const cls = getActiveClass();
-      const exam = (cls.exams[session.term] || []).find(e => e.id === examId);
+      const term = session.term;
+      const exam = (cls?.exams?.[term] || []).find(ex => ex.id === examId);
       if (!exam) return;
 
       document.getElementById('exam-results-title').textContent = `Resultados: ${exam.title}`;
       const body = document.getElementById('exam-results-body');
       const submissions = exam.submissions || [];
+      const mcqQuestions = (exam.questions || []).filter(q => q.type !== 'written');
 
       if (submissions.length === 0) {
-        body.innerHTML = `<p class="text-slate-500 text-center py-6">Nenhum estudante enviou esta prova ainda.</p>`;
+        body.innerHTML = `<p class="text-center text-slate-400 text-xs py-6">Nenhum aluno respondeu esta prova ainda.</p>`;
         document.getElementById('exam-results-modal').classList.remove('hidden');
         document.getElementById('exam-results-modal').classList.add('flex');
         return;
       }
 
       const letters = ['A', 'B', 'C', 'D'];
-      const mcqQuestions = exam.questions.filter(q => q.type !== 'written');
-      const questionStats = mcqQuestions.map((q) => {
-        const qIdx = exam.questions.indexOf(q);
-        let wrongCount = 0;
+      const questionStats = (exam.questions || []).map((q, qIdx) => {
+        if (q.type === 'written') {
+          return { qNumber: qIdx + 1, text: q.text, errorRate: 0, answeredCount: 0, correctAnswer: q.expectedAnswer || 'Discursiva', mostWrongOption: '' };
+        }
         let answeredCount = 0;
-        const wrongOptionCounts = [0, 0, 0, 0];
-
+        let wrongCount = 0;
+        const wrongChoices = {};
         submissions.forEach(sub => {
-          if (Array.isArray(sub.answers) && sub.answers[qIdx] !== undefined) {
+          const ans = Array.isArray(sub.answers) ? sub.answers[qIdx] : -1;
+          if (ans !== undefined && ans >= 0) {
             answeredCount++;
-            const chosen = sub.answers[qIdx];
-            if (chosen !== q.correctIndex) {
+            if (ans !== q.correctIndex) {
               wrongCount++;
-              if (wrongOptionCounts[chosen] !== undefined) wrongOptionCounts[chosen]++;
+              wrongChoices[ans] = (wrongChoices[ans] || 0) + 1;
             }
           }
         });
-
-        let mostWrongOption = null;
-        let maxWrongOptCount = 0;
-        wrongOptionCounts.forEach((cnt, optIdx) => {
-          if (cnt > maxWrongOptCount) {
-            maxWrongOptCount = cnt;
-            mostWrongOption = `${letters[optIdx]}) ${q.options[optIdx]}`;
+        let mostWrongOption = '';
+        let maxWrong = 0;
+        Object.entries(wrongChoices).forEach(([optIdx, cnt]) => {
+          if (cnt > maxWrong) {
+            maxWrong = cnt;
+            mostWrongOption = `${letters[optIdx]}) ${(q.options && q.options[optIdx]) || ''}`;
           }
         });
-
-        const errorRate = answeredCount > 0 ? Math.round((wrongCount / answeredCount) * 100) : 0;
         return {
           qNumber: qIdx + 1,
           text: q.text,
-          correctAnswer: `${letters[q.correctIndex]}) ${q.options[q.correctIndex]}`,
-          wrongCount,
           answeredCount,
-          errorRate,
+          errorRate: answeredCount > 0 ? Math.round((wrongCount / answeredCount) * 100) : 0,
+          correctAnswer: `${letters[q.correctIndex]}) ${(q.options && q.options[q.correctIndex]) || ''}`,
           mostWrongOption
         };
       });
@@ -3191,6 +3152,16 @@ Retorne SOMENTE o array JSON válido seguindo o schema.`;
       localStorage.setItem('gep_gemini_api_key', key);
       showToast('Chave da IA salva! Agora as provas serão geradas pelo Gemini.');
     };
+
+    let pendingConfirmCallback = null;
+    window.openConfirmModal = (title, desc, onConfirm) => {
+      document.getElementById('confirm-modal-title').textContent = title || 'Confirmar Ação';
+      document.getElementById('confirm-modal-desc').textContent = desc || 'Tem certeza que deseja continuar?';
+      pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      document.getElementById('confirm-modal').classList.add('flex');
+    };
+
     window.closeConfirmModal = () => {
       document.getElementById('confirm-modal').classList.add('hidden');
       document.getElementById('confirm-modal').classList.remove('flex');
